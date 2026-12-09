@@ -173,6 +173,8 @@ th .ar{color:var(--s1);font-size:9px;margin-left:3px}
 .detail .chip{font-size:11.5px;padding:3px 9px;border-radius:99px;background:var(--surface);border:1px solid var(--border);font-weight:600}
 .detail .tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .detail .tw{max-height:520px}
+.xbtn{background:linear-gradient(135deg,#059669,#10b981);border:0;color:#fff;font-weight:600;box-shadow:0 6px 14px -6px rgba(16,185,129,.7)}
+.xbtn:hover{filter:brightness(1.07)}
 @media (max-width:1250px){.mgrid.open{grid-template-columns:minmax(0,1fr)}.detail{position:static}}
 /* SLA */
 .subtabs{display:flex;gap:4px;margin:-2px 0 14px;flex-wrap:wrap;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:3px;width:fit-content;max-width:100%}
@@ -853,7 +855,8 @@ function renderMonthDetail(rows,T){
   box.innerHTML=`<div class="dh"><div><h3>${nm} ≤ ${tgt} hari · ${ymLabel(sel.m)}</h3><div class="sub2">${desc} · hari kerja (tanpa Minggu & libur nasional)</div></div><button class="x" id="detClose" title="Tutup detail">✕</button></div>
     <div class="chips"><span class="chip">${fmt(list.length)} request</span><span class="chip"><span class="pill ok">${fmt(nOk)} sesuai</span></span><span class="chip"><span class="pill bad">${fmt(nBad)} melewati</span></span><span class="chip">${fpct(rate)} sesuai target</span></div>
     <div class="tools"><div class="seg" id="detSeg"><button data-f="all" class="${f==='all'?'on':''}">Semua</button><button data-f="bad" class="${f==='bad'?'on':''}">Melewati target</button><button data-f="ok" class="${f==='ok'?'on':''}">Sesuai target</button></div>
-    <input class="search" id="detSearch" placeholder="Cari request / store / brand…" style="flex:1;min-width:150px"></div>
+    <input class="search" id="detSearch" placeholder="Cari request / store / brand…" style="flex:1;min-width:150px">
+    <button class="btn xbtn" id="detExport" title="Download daftar yang sedang tampil ke Excel (.xlsx)"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Export Excel</button></div>
     <div id="detTable"></div>`;
   const cols=[
     {h:'Request Number',v:r=>r.reqNo},
@@ -864,11 +867,51 @@ function renderMonthDetail(rows,T){
     {h:'Pcs',num:1,v:r=>r.qty,f:r=>fmt(r.qty)},{h:'Brand',v:r=>lbl('brand',r.brand)},{h:'Ekspedisi',v:r=>r.eksp}];
   const si=$('#detSearch'); si.value=keepQ;
   const draw=()=>{const q=norm(si.value); const shown=q?shownBase.filter(x=>norm(x.reqNo+' '+x.store+' '+lbl('brand',x.brand)+' '+x.eksp).includes(q)):shownBase;
-    table($('#detTable'),'slaDet',cols,shown,{defSort:{c:1,d:-1}});};
+    box._shown=shown; box._cols=cols; table($('#detTable'),'slaDet',cols,shown,{defSort:{c:1,d:-1}});};
   si.oninput=draw;
   $('#detClose').onclick=()=>{ui.slaSel=null;render();};
+  $('#detExport').onclick=()=>exportDetail(box._shown||[],{nm,desc,tgt,month:sel.m,flt:f,q:si.value,stage:sel.st});
   $('#detSeg').onclick=e=>{const b=e.target.closest('button'); if(!b) return; ui.slaSel.flt=b.dataset.f; render();};
   draw();
+}
+/* ---------- export Excel ---------- */
+function loadXLSX(){
+  if(window.XLSX) return Promise.resolve();
+  return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+    sc.onload=ok; sc.onerror=()=>no(new Error('Gagal memuat modul Excel. Cek koneksi internet.')); document.head.appendChild(sc);});
+}
+const xd=t=>{if(t==null) return null; const d=new Date(t); return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());};
+async function exportDetail(list,o){
+  const btn=$('#detExport'); const old=btn.innerHTML; btn.disabled=true; btn.innerHTML='Menyiapkan…';
+  try{
+    await loadXLSX();
+    const FL={all:'Semua',bad:'Melewati target',ok:'Sesuai target'};
+    const head=['No','Request Number','Status SLA',`Hari Kerja ${o.nm}`,'Target (hari)','Store','Brand','Kode Lokasi','Lokasi','Tipe Request','Request Status','Shipped Status','Request Date','Picked','Shipped','Qty Request','Confirm Qty','Total Coly','Ekspedisi','Transfer #'];
+    const sc=ui.sort.slaDet||{c:1,d:-1}, col=($('#slaMonthDetail')._cols||[])[sc.c];
+    if(col){ list=list.slice().sort((a,b)=>{const x=col.v(a),y=col.v(b); return (typeof x==='number'||typeof y==='number')?((x??-Infinity)-(y??-Infinity))*sc.d:String(x).localeCompare(String(y))*sc.d;}); }
+    const rows=list.map((r,i)=>[i+1,r.reqNo,r.ok?'Sesuai target':'Melewati target',r.d,o.tgt,r.store,lbl('brand',r.brand),r.loc,nameOf('loc',r.loc)||r.loc,lbl('type',r.type),r.status,r.ship,xd(r.req),xd(r.picked),xd(r.shipped),r.qty,r.confirm,r.coly,r.eksp,r.trfo]);
+    const ws=XLSX.utils.aoa_to_sheet([head,...rows],{cellDates:true,dateNF:'dd/mm/yyyy'});
+    ws['!cols']=[6,30,16,14,11,34,22,11,26,14,14,15,13,13,13,12,12,11,18,20].map(w=>({wch:w}));
+    ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:head.length-1}})};
+    ws['!freeze']={xSplit:0,ySplit:1};
+    const filt=Object.entries({Bulan:F.month&&ymLabel(F.month),Brand:F.brand&&lbl('brand',F.brand),Tipe:F.type&&lbl('type',F.type),Status:F.status,Ekspedisi:F.eksp,'Request dari':F.from,'Request sampai':F.to}).filter(([,v])=>v).map(([k,v])=>k+': '+v).join('; ')||'Tidak ada';
+    const nOk=list.filter(x=>x.ok).length;
+    const info=XLSX.utils.aoa_to_sheet([
+      ['Dashboard TRFO Monitoring – Warehouse Malatek'],[],
+      ['Tahap SLA',`${o.nm} (${o.desc})`],['Bulan (Request Date)',ymLabel(o.month)],['Target',`≤ ${o.tgt} hari kerja`],
+      ['Kategori',FL[o.flt]],['Pencarian',o.q||'-'],['Filter dashboard',filt],
+      ['Perhitungan','Hari kerja: hari Minggu & libur nasional tidak dihitung; CANCEL/DOUBLE dikecualikan'],
+      ['Jumlah request',list.length],['Sesuai target (dalam file)',nOk],['Melewati target (dalam file)',list.length-nOk],
+      ['Sumber data',META.source+(META.updated?' · sheet update '+META.updated:'')],['Diekspor',new Date().toLocaleString('id-ID')]
+    ]);
+    info['!cols']=[{wch:22},{wch:80}];
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,'Detail');
+    XLSX.utils.book_append_sheet(wb,info,'Info');
+    const fn=`SLA_${o.nm}_${ymLabel(o.month).replace(' ','')}_${FL[o.flt].replace(/ /g,'-')}.xlsx`;
+    XLSX.writeFile(wb,fn,{compression:true});
+  }catch(e){ alert('Export gagal: '+e.message); }
+  finally{ btn.disabled=false; btn.innerHTML=old; }
 }
 $('#slaMonth').addEventListener('click',e=>{
   const b=e.target.closest('.cellbtn'); if(!b) return;
