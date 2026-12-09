@@ -322,7 +322,7 @@ th .ar{color:var(--s1);font-size:9px;margin-left:3px}
         <div class="card" id="cSla">
           <div class="hd">
             <div><h2>SLA Request → Picked → Shipped</h2>
-              <div class="desc">Hari kalender · Proses = Request→Picked · Shipping = Picked→Shipped · Total = Request→Shipped · CANCEL/DOUBLE tidak dihitung</div></div>
+              <div class="desc">Hari kerja (tanpa Minggu & libur nasional) · Proses = Request→Picked · Shipping = Picked→Shipped · Total = Request→Shipped · CANCEL/DOUBLE tidak dihitung</div></div>
             <div class="targets">Target (hari): Proses <input type="number" min="0" id="tProc" value="2"> Shipping <input type="number" min="0" id="tShip" value="2"> Total <input type="number" min="0" id="tTot" value="4"></div>
           </div>
           <div class="subtabs" id="slaTabs">
@@ -340,7 +340,7 @@ th .ar{color:var(--s1);font-size:9px;margin-left:3px}
           <div class="sub" id="s-month"><div id="slaMonth"></div></div>
           <div class="sub" id="s-dim"><div class="grid2"><div><h3>Per Brand</h3><div id="slaBrand"></div></div><div><h3>Per Ekspedisi</h3><div id="slaEksp"></div></div></div></div>
           <div class="sub" id="s-backlog">
-            <div class="note" style="margin:0 0 8px">Backlog = request yang sudah dibuat tetapi belum Picked (tanggal Picked kosong, belum Shipped, bukan CANCEL/DOUBLE). Aging = hari kalender dari Request Date sampai hari ini.</div>
+            <div class="note" style="margin:0 0 8px">Backlog = request yang sudah dibuat tetapi belum Picked (tanggal Picked kosong, belum Shipped, bukan CANCEL/DOUBLE). Aging = hari kerja (tanpa Minggu & libur nasional) dari Request Date sampai hari ini.</div>
             <div class="stages" id="blKpi" style="grid-template-columns:repeat(5,minmax(0,1fr))"></div>
             <div class="grid2" style="margin-bottom:12px">
               <div><h3>Aging Backlog (hari sejak request dibuat)</h3><div id="blHist"></div></div>
@@ -456,6 +456,28 @@ function pdate(s){
   return null;
 }
 const DAY=86400000;
+/* ===== Hari kerja: hari Minggu & libur nasional (SKB 3 Menteri) tidak dihitung =====
+   Tambahkan tanggal libur nasional tahun berikutnya di sini (format YYYY-MM-DD). */
+const LIBUR_NASIONAL=[
+  // 2026
+  '2026-01-01','2026-01-16','2026-02-17','2026-03-19','2026-03-21','2026-03-22','2026-04-03','2026-04-05','2026-05-01',
+  '2026-05-14','2026-05-27','2026-05-31','2026-06-01','2026-06-16','2026-08-17','2026-08-25','2026-12-25',
+  // 2027
+  '2027-01-01','2027-01-05','2027-02-06','2027-03-08','2027-03-10','2027-03-11','2027-03-26','2027-03-28','2027-05-01',
+  '2027-05-06','2027-05-17','2027-05-20','2027-06-01','2027-06-06','2027-08-15','2027-08-17','2027-12-25','2027-12-26'
+];
+const HOLI=new Set(LIBUR_NASIONAL.map(s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))));
+const isWork=t=>new Date(t).getUTCDay()!==0 && !HOLI.has(t);
+const _wd=new Map();
+/* jumlah hari kerja setelah tanggal a sampai dengan tanggal b; negatif jika b lebih awal dari a */
+function wd(a,b){
+  if(a==null||b==null) return null;
+  if(b===a) return 0;
+  const k=a+'|'+b; if(_wd.has(k)) return _wd.get(k);
+  let lo=Math.min(a,b), hi=Math.max(a,b), n=0;
+  for(let t=lo+DAY;t<=hi;t+=DAY) if(isWork(t)) n++;
+  const v=b>a?n:-Math.max(1,n); _wd.set(k,v); return v;
+}
 const iso = t => t==null?'':new Date(t).toISOString().slice(0,10);
 const dmy = t => {if(t==null) return '';const d=new Date(t);return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+d.getUTCFullYear();};
 const BULAN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
@@ -682,9 +704,7 @@ function slaCalc(rows){
   const v={proc:[],ship:[],tot:[]}, anom=[];
   for(const r of rows){
     if(r.status==='CANCEL'||r.status==='DOUBLE') continue;
-    const p=(r.req!=null&&r.picked!=null)?(r.picked-r.req)/DAY:null;
-    const s=(r.picked!=null&&r.shipped!=null)?(r.shipped-r.picked)/DAY:null;
-    const t=(r.req!=null&&r.shipped!=null)?(r.shipped-r.req)/DAY:null;
+    const p=wd(r.req,r.picked), s=wd(r.picked,r.shipped), t=wd(r.req,r.shipped);
     if((p!=null&&p<0)||(s!=null&&s<0)||(t!=null&&t<0)){anom.push(r);continue;}
     if(p!=null) v.proc.push(p); if(s!=null) v.ship.push(s); if(t!=null) v.tot.push(t);
   }
@@ -713,7 +733,7 @@ function renderSLA(rows){
     const m=new Map();
     for(const r of rows){ if(r.status==='CANCEL'||r.status==='DOUBLE') continue;
       const k=keyFn(r); if(k==null) continue; let g=m.get(k); if(!g){g={k,n:0,p:[],s:[],t:[]};m.set(k,g);} g.n++;
-      const p=(r.req!=null&&r.picked!=null)?(r.picked-r.req)/DAY:null, s=(r.picked!=null&&r.shipped!=null)?(r.shipped-r.picked)/DAY:null, t=(r.req!=null&&r.shipped!=null)?(r.shipped-r.req)/DAY:null;
+      const p=wd(r.req,r.picked), s=wd(r.picked,r.shipped), t=wd(r.req,r.shipped);
       if((p!=null&&p<0)||(s!=null&&s<0)||(t!=null&&t<0)) continue;
       if(p!=null) g.p.push(p); if(s!=null) g.s.push(s); if(t!=null) g.t.push(t);}
     return [...m.values()];
@@ -738,7 +758,7 @@ function renderSLA(rows){
   const today=todayUTC();
   // ---------- backlog: dibuat tapi belum picked ----------
   const bl=rows.filter(r=>r.status!=='CANCEL'&&r.status!=='DOUBLE'&&r.picked==null&&r.shipped==null&&r.ship!=='Shipped')
-    .map(r=>({...r,aging:r.req!=null?Math.max(0,Math.round((today-r.req)/DAY)):null}));
+    .map(r=>({...r,aging:r.req!=null?Math.max(0,wd(r.req,today)):null}));
   const blA=bl.filter(r=>r.aging!=null).map(r=>r.aging), blOver=blA.filter(x=>x>T.proc).length, blPcs=bl.reduce((s,r)=>s+r.qty,0);
   $('#blCount').textContent=fmt(bl.length);
   $('#blKpi').innerHTML=[
@@ -770,7 +790,7 @@ function renderSLA(rows){
 
   const outU=rows.filter(r=>r.status!=='CANCEL'&&r.status!=='DOUBLE'&&r.shipped==null&&r.ship!=='Shipped')
     .map(r=>{const tahap=r.picked==null?'Belum Picked':'Belum Shipped'; const base=r.picked==null?r.req:r.picked;
-      return {...r,tahap,aging:base!=null?Math.round((today-base)/DAY):null,agingReq:r.req!=null?Math.round((today-r.req)/DAY):null};});
+      return {...r,tahap,aging:base!=null?Math.max(0,wd(base,today)):null,agingReq:r.req!=null?Math.max(0,wd(r.req,today)):null};});
   $('#outCount').textContent=fmt(outU.length);
   $('#outCount').title=fmt(outU.length)+' request · '+fmt(outU.reduce((s,r)=>s+r.qty,0))+' pcs';
   table($('#outTable'),'out',[
