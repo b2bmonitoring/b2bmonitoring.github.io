@@ -153,6 +153,27 @@ th .ar{color:var(--s1);font-size:9px;margin-left:3px}
 .search{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px 10px;height:30px;width:210px;font-size:12px}
 .search:focus{outline:2px solid color-mix(in srgb,var(--s1) 35%,transparent);border-color:var(--s1)}
 
+/* SLA detail per bulan */
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.mgrid.open{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.mgrid.open #slaMonth :is(th,td):is(:nth-child(3),:nth-child(5),:nth-child(7)){display:none}
+#detTable td:nth-child(3){max-width:170px;overflow:hidden;text-overflow:ellipsis}
+.mgrid.open #slaMonth th,.mgrid.open #slaMonth td{padding:6px 7px}
+.cellbtn{border:0;background:none;padding:0;cursor:pointer;font:inherit;border-radius:99px;transition:transform .1s,box-shadow .1s}
+.cellbtn:hover{transform:scale(1.06);box-shadow:0 0 0 2px color-mix(in srgb,var(--s1) 35%,transparent)}
+.cellbtn.sel{box-shadow:0 0 0 2px var(--s1)}
+.cellbtn.sel .pill{outline:0}
+.detail{border:1px solid var(--border);border-radius:14px;padding:12px;background:linear-gradient(180deg,var(--surface),var(--surface-2));position:sticky;top:60px;animation:fade .2s ease}
+.detail .dh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px}
+.detail .dh h3{margin:0;font-size:14px;font-weight:800}
+.detail .dh .sub2{font-size:11.5px;color:var(--text-2);margin-top:2px}
+.detail .x{border:1px solid var(--border);background:var(--surface);border-radius:8px;width:28px;height:28px;cursor:pointer;color:var(--text-2);font-size:15px;line-height:1}
+.detail .x:hover{color:var(--text);border-color:var(--text-3)}
+.detail .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.detail .chip{font-size:11.5px;padding:3px 9px;border-radius:99px;background:var(--surface);border:1px solid var(--border);font-weight:600}
+.detail .tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.detail .tw{max-height:520px}
+@media (max-width:1250px){.mgrid.open{grid-template-columns:minmax(0,1fr)}.detail{position:static}}
 /* SLA */
 .subtabs{display:flex;gap:4px;margin:-2px 0 14px;flex-wrap:wrap;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:3px;width:fit-content;max-width:100%}
 .subtabs button{background:none;border:0;padding:6px 12px;cursor:pointer;color:var(--text-2);font-weight:600;font-size:12.5px;border-radius:9px}
@@ -337,7 +358,10 @@ th .ar{color:var(--s1);font-size:9px;margin-left:3px}
             <div class="legend"><span><i style="background:var(--s1)"></i>Sesuai target (≤ target)</span><span><i style="background:var(--s2)"></i>Melewati target</span></div>
             <div class="hist" id="hist"></div>
           </div>
-          <div class="sub" id="s-month"><div id="slaMonth"></div></div>
+          <div class="sub" id="s-month">
+            <div class="note" style="margin:0 0 8px">Klik angka persentase di kolom <b>Proses / Shipping / Total ≤ target</b> untuk melihat detail request bulan tersebut.</div>
+            <div class="mgrid" id="mgrid"><div id="slaMonth"></div><div id="slaMonthDetail" class="detail hidden"></div></div>
+          </div>
           <div class="sub" id="s-dim"><div class="grid2"><div><h3>Per Brand</h3><div id="slaBrand"></div></div><div><h3>Per Ekspedisi</h3><div id="slaEksp"></div></div></div></div>
           <div class="sub" id="s-backlog">
             <div class="note" style="margin:0 0 8px">Backlog = request yang sudah dibuat tetapi belum Picked (tanggal Picked kosong, belum Shipped, bukan CANCEL/DOUBLE). Aging = hari kerja (tanpa Minggu & libur nasional) dari Request Date sampai hari ini.</div>
@@ -739,18 +763,20 @@ function renderSLA(rows){
     return [...m.values()];
   };
   const rateCell=(a,t)=>{const r=pct(a.filter(x=>x<=t).length,a.length); return isNaN(r)?'–':`<span class="pill ${r>=80?'ok':'bad'}">${fpct(r)}</span>`;};
+  const cb=(g,st,html)=>g.key&&html!=='–'?`<button class="cellbtn${ui.slaSel&&ui.slaSel.m===g.key&&ui.slaSel.st===st?' sel':''}" data-m="${g.key}" data-st="${st}" title="Lihat detail request">${html}</button>`:html;
   const slaCols=(label,sortKey)=>[
     {h:label,v:g=>g.k,sv:sortKey},
     {h:'Request',num:1,v:g=>g.n,f:g=>fmt(g.n)},
     {h:'Avg Proses (hari)',num:1,v:g=>avg(g.p),f:g=>fmt1(avg(g.p))},
-    {h:`Proses ≤ ${T.proc} hari`,num:1,v:g=>pct(g.p.filter(x=>x<=T.proc).length,g.p.length),f:g=>rateCell(g.p,T.proc)},
+    {h:`Proses ≤ ${T.proc} hari`,num:1,v:g=>pct(g.p.filter(x=>x<=T.proc).length,g.p.length),f:g=>cb(g,'proc',rateCell(g.p,T.proc))},
     {h:'Avg Shipping (hari)',num:1,v:g=>avg(g.s),f:g=>fmt1(avg(g.s))},
-    {h:`Shipping ≤ ${T.ship} hari`,num:1,v:g=>pct(g.s.filter(x=>x<=T.ship).length,g.s.length),f:g=>rateCell(g.s,T.ship)},
+    {h:`Shipping ≤ ${T.ship} hari`,num:1,v:g=>pct(g.s.filter(x=>x<=T.ship).length,g.s.length),f:g=>cb(g,'ship',rateCell(g.s,T.ship))},
     {h:'Avg Total (hari)',num:1,v:g=>avg(g.t),f:g=>fmt1(avg(g.t))},
-    {h:`Total ≤ ${T.tot} hari`,num:1,v:g=>pct(g.t.filter(x=>x<=T.tot).length,g.t.length),f:g=>rateCell(g.t,T.tot)},
+    {h:`Total ≤ ${T.tot} hari`,num:1,v:g=>pct(g.t.filter(x=>x<=T.tot).length,g.t.length),f:g=>cb(g,'tot',rateCell(g.t,T.tot))},
   ];
   const months=dimSla(r=>r.req!=null?ymKey(r.req):null).map(g=>({...g,key:g.k,k:ymLabel(g.k)}));
   table($('#slaMonth'),'slaMonth',slaCols('Bulan',g=>g.key),months,{defSort:{c:0,d:1}});
+  renderMonthDetail(rows,T);
   table($('#slaBrand'),'slaBrand',slaCols('Brand').filter((_,i)=>![3,5].includes(i)),dimSla(r=>lbl('brand',r.brand)),{defSort:{c:1,d:-1}});
   table($('#slaEksp'),'slaEksp',slaCols('Ekspedisi').filter((_,i)=>![3,5].includes(i)),dimSla(r=>r.eksp),{defSort:{c:1,d:-1}});
 
@@ -805,6 +831,52 @@ function renderSLA(rows){
   $('#slaNote').innerHTML=`Catatan data: ${fmt(anom.length)} request dikeluarkan dari SLA karena urutan tanggal tidak wajar (mis. Picked lebih awal dari Request Date)${anom.length?` — contoh: ${anom.slice(0,5).map(r=>esc(r.reqNo)).join(', ')}`:''}. ${fmt(noDate)} request berstatus Shipped tetapi tanggal Picked/Shipped kosong, sehingga tidak masuk perhitungan tahap tersebut.`;
 }
 
+/* ---------- detail SLA per bulan ---------- */
+const ST_NAME={proc:['Proses','Request → Picked','req','picked'],ship:['Shipping','Picked → Shipped','picked','shipped'],tot:['Total','Request → Shipped','req','shipped']};
+function renderMonthDetail(rows,T){
+  const box=$('#slaMonthDetail'), grid=$('#mgrid'), sel=ui.slaSel;
+  if(!sel){box.classList.add('hidden');grid.classList.remove('open');box.innerHTML='';return;}
+  const [nm,desc,fa,fb]=ST_NAME[sel.st], tgt=T[sel.st];
+  const list=[];
+  for(const r of rows){
+    if(r.status==='CANCEL'||r.status==='DOUBLE'||r.req==null||ymKey(r.req)!==sel.m) continue;
+    const p=wd(r.req,r.picked), s=wd(r.picked,r.shipped), t=wd(r.req,r.shipped);
+    if((p!=null&&p<0)||(s!=null&&s<0)||(t!=null&&t<0)) continue;
+    const d={proc:p,ship:s,tot:t}[sel.st]; if(d==null) continue;
+    list.push({...r,d,ok:d<=tgt});
+  }
+  const nOk=list.filter(x=>x.ok).length, nBad=list.length-nOk, rate=pct(nOk,list.length);
+  const f=sel.flt||'all';
+  const shownBase=f==='ok'?list.filter(x=>x.ok):f==='bad'?list.filter(x=>!x.ok):list;
+  const keepQ=$('#detSearch')?.value||'';
+  grid.classList.add('open'); box.classList.remove('hidden');
+  box.innerHTML=`<div class="dh"><div><h3>${nm} ≤ ${tgt} hari · ${ymLabel(sel.m)}</h3><div class="sub2">${desc} · hari kerja (tanpa Minggu & libur nasional)</div></div><button class="x" id="detClose" title="Tutup detail">✕</button></div>
+    <div class="chips"><span class="chip">${fmt(list.length)} request</span><span class="chip"><span class="pill ok">${fmt(nOk)} sesuai</span></span><span class="chip"><span class="pill bad">${fmt(nBad)} melewati</span></span><span class="chip">${fpct(rate)} sesuai target</span></div>
+    <div class="tools"><div class="seg" id="detSeg"><button data-f="all" class="${f==='all'?'on':''}">Semua</button><button data-f="bad" class="${f==='bad'?'on':''}">Melewati target</button><button data-f="ok" class="${f==='ok'?'on':''}">Sesuai target</button></div>
+    <input class="search" id="detSearch" placeholder="Cari request / store / brand…" style="flex:1;min-width:150px"></div>
+    <div id="detTable"></div>`;
+  const cols=[
+    {h:'Request Number',v:r=>r.reqNo},
+    {h:'Hari',num:1,v:r=>r.d,f:r=>`<span class="pill ${r.ok?'ok':'bad'}">${fmt(r.d)}</span>`},
+    {h:'Store',v:r=>r.store},
+    {h:fa==='req'?'Request Date':'Picked',v:r=>r[fa]??0,f:r=>dmy(r[fa])},
+    {h:fb==='picked'?'Picked':'Shipped',v:r=>r[fb]??0,f:r=>dmy(r[fb])},
+    {h:'Pcs',num:1,v:r=>r.qty,f:r=>fmt(r.qty)},{h:'Brand',v:r=>lbl('brand',r.brand)},{h:'Ekspedisi',v:r=>r.eksp}];
+  const si=$('#detSearch'); si.value=keepQ;
+  const draw=()=>{const q=norm(si.value); const shown=q?shownBase.filter(x=>norm(x.reqNo+' '+x.store+' '+lbl('brand',x.brand)+' '+x.eksp).includes(q)):shownBase;
+    table($('#detTable'),'slaDet',cols,shown,{defSort:{c:1,d:-1}});};
+  si.oninput=draw;
+  $('#detClose').onclick=()=>{ui.slaSel=null;render();};
+  $('#detSeg').onclick=e=>{const b=e.target.closest('button'); if(!b) return; ui.slaSel.flt=b.dataset.f; render();};
+  draw();
+}
+$('#slaMonth').addEventListener('click',e=>{
+  const b=e.target.closest('.cellbtn'); if(!b) return;
+  const cur=ui.slaSel;
+  ui.slaSel=(cur&&cur.m===b.dataset.m&&cur.st===b.dataset.st)?null:{m:b.dataset.m,st:b.dataset.st,flt:'all'};
+  const ds=$('#detSearch'); if(ds) ds.value='';
+  render();
+});
 const KPI_IC=["<path d=\"M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2\"/><rect x=\"9\" y=\"3\" width=\"6\" height=\"4\" rx=\"1\"/>", "<path d=\"M21 8l-9-5-9 5 9 5 9-5z\"/><path d=\"M3 8v8l9 5 9-5V8\"/>", "<path d=\"M20 6L9 17l-5-5\"/>", "<path d=\"M1 4h14v12H1z\"/><path d=\"M15 9h4l3 3v4h-7\"/><circle cx=\"5.5\" cy=\"18.5\" r=\"2\"/><circle cx=\"18.5\" cy=\"18.5\" r=\"2\"/>", "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>", "<path d=\"M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z\"/>"];
 /* ---------- main render ---------- */
 function render(){
