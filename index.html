@@ -149,7 +149,7 @@ th .ar{color:var(--text-3);font-size:10px;margin-left:3px}
       <div class="f"><label>Request sampai</label><input type="date" id="fTo"></div>
       <div class="f"><label>Bulan</label><select id="fMonth"></select></div>
       <div class="f"><label>Brand</label><select id="fBrand"></select></div>
-      <div class="f"><label>Lokasi Store</label><select id="fLoc"></select></div>
+      <div class="f"><label>Store / Lokasi</label><select id="fLoc"></select></div>
       <div class="f"><label>Tipe Request</label><select id="fType"></select></div>
       <div class="f"><label>Request Status</label><select id="fStatus"></select></div>
       <div class="f"><label>Ekspedisi</label><select id="fEksp"></select></div>
@@ -163,13 +163,13 @@ th .ar{color:var(--text-3);font-size:10px;margin-left:3px}
         <div class="hd">
           <div><h2>1. Request per Store</h2><div class="desc">Jumlah request & pcs per store. Grafik menampilkan 15 teratas; tabel memuat semua.</div></div>
           <div class="actions">
-            <div class="seg" data-key="storeBy"><button data-v="name" class="on">Nama Store</button><button data-v="loc">Kode Lokasi</button></div>
+            <div class="seg" data-key="storeBy"><button data-v="name" class="on">Nama Store</button><button data-v="loc">Lokasi</button></div>
             <div class="seg" data-key="metric:store"><button data-v="req" class="on">Request</button><button data-v="pcs">Pcs</button></div>
           </div>
         </div>
         <div class="two store2">
           <div class="body-chart"></div>
-          <div><input class="search" id="storeSearch" placeholder="Cari store / kode lokasi…" style="margin-bottom:8px;width:100%"><div class="body-table"></div></div>
+          <div><input class="search" id="storeSearch" placeholder="Cari store / lokasi…" style="margin-bottom:8px;width:100%"><div class="body-table"></div></div>
         </div>
       </div>
 
@@ -229,6 +229,7 @@ th .ar{color:var(--text-3);font-size:10px;margin-left:3px}
 /* =================== KONFIGURASI =================== */
 const SHEET_ID = '1kWe6iq-etCYoMX88D9tZUE68-JVko7CufPUpCQGgu9c';
 const SHEET_GID = '0';           // tab SUMMARY
+const MAP_GID = '351319229';     // tab Sheet2 (daftar singkatan brand, store location, request type)
 const AUTO_REFRESH_MIN = 5;      // refresh otomatis tiap N menit (0 = mati)
 /* =================================================== */
 
@@ -236,6 +237,42 @@ const SRC = [
   `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${SHEET_GID}`,
   `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=0&gid=${SHEET_GID}`
 ];
+const MAP_SRC = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${MAP_GID}`;
+/* Cadangan bila Sheet2 tidak bisa dibaca (salinan Sheet2 per 9 Des 2026) */
+const MAP_FALLBACK = {
+  brand:{HML:'HEYMALE',HSC:'HEYLOCAL',BNB:'BOONABOO',PRE:'PREPP STUDIO',ZOM:'ZOMA BASIC',MOO:'MOOLES',SHU:'SHUWA',NOS:'NOSTALGY'},
+  loc:{BXC:'BXC',PIM:'PIM',STL:'SENTUL',SBD:'SUMMARECON MALL BANDUNG',SBY:'SURABAYA TP',ACH:'ACEH',PDG:'PADANG',PLM:'PALEMBANG',JMB:'JAMBI',PMB:'PAKUWON MALL BEKASI',SMB:'SUMMARECON MALL BEKASI',PJT:'PEJATEN',HJP:'HIJUP',PRM:'PURI INDAH MALL 2',TSM:'TRANS STUDIO MAKASSAR',SPM:'SUN PLAZA MEDAN',BMS:'BIG MALL SAMARINDA',PCB:'PENTACITY BALIKPAPAN',MDR:'MEDAN RUKO',BOF:'BAZZAAR OFLINE',TBL:'TUESBELLE PKW MALL SBY',MNW:'MONA WANGILOKA',HOK:'HOKKY',LMN:'LIPPO MALL NUSANTARA',NOS:'NOSEFABLE',SOI:'SOI SURABAYA',PKU:'PEKANBARU',PSBM:'PASARAYA BLOK M',VBW:'VB WOLF BALI',NNG:'NOES NOSTALGY',MKS:'MALL MUKU SURABAYA',MKM:'MALL MUKU BLOK M',SMS:'SEMASA IDEAFEST',LMP:'LAMPUNG',YGA:'YOGYAKARTA',SMR:'SEMARANG'},
+  type:{NPD:'NPD',RPT:'REPEAT',GRO:'GO',SFO:'SO',SO:'SO',EVN:'EVENT'}
+};
+let NAMES = MAP_FALLBACK, NAMES_SRC = 'cadangan';
+function toNames(rows){
+  const hi=rows.findIndex(r=>r.some(c=>norm(c)==='brand') && r.some(c=>norm(c)==='s.b'));
+  if(hi<0) throw new Error('Header Sheet2 tidak ditemukan');
+  const H=rows[hi].map(norm), ix=n=>H.indexOf(n);
+  const pairs=[['brand','brand','s.b'],['loc','store location','s. sl'],['type','request type','s. rt']];
+  const out={brand:{},loc:{},type:{}};
+  for(const [k,nameCol,codeCol] of pairs){
+    const a=ix(nameCol), b=ix(codeCol); if(a<0||b<0) continue;
+    for(let i=hi+1;i<rows.length;i++){
+      const name=String(rows[i][a]??'').trim(), code=String(rows[i][b]??'').trim().toUpperCase();
+      if(!name||!code) continue;
+      out[k][code]=name.toUpperCase();
+      if(k==='type' && !out[k][name.toUpperCase()]) out[k][name.toUpperCase()]=name.toUpperCase();
+    }
+  }
+  if(!Object.keys(out.brand).length && !Object.keys(out.loc).length) throw new Error('Sheet2 kosong');
+  return out;
+}
+/* label lengkap: "NAMA (KODE)" */
+function lbl(kind,code){
+  const n=NAMES[kind]&&NAMES[kind][code];
+  return (n && n!==code) ? `${n} (${code})` : code;
+}
+/* label untuk filter: tandai kode yang belum terdaftar di Sheet2 */
+function lblF(kind,code){
+  if(/^\(/.test(code)) return code;
+  return (NAMES[kind]&&NAMES[kind][code]) ? lbl(kind,code) : `${code} — belum ada di Sheet2`;
+}
 document.getElementById('srcLink').href = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${SHEET_GID}`;
 
 const $ = s => document.querySelector(s);
@@ -330,7 +367,15 @@ function toRecords(rows){
 
 /* ---------- loading ---------- */
 let ALL=[], META={updated:'',source:'',loadedAt:null};
+async function loadNames(){
+  try{
+    const r=await fetch(MAP_SRC+'&_='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status);
+    const t=await r.text(); if(/^\s*<(!doctype|html)/i.test(t)) throw new Error('tidak publik');
+    NAMES=toNames(parseCSV(t)); NAMES_SRC='Sheet2';
+  }catch(e){ NAMES=MAP_FALLBACK; NAMES_SRC='cadangan'; console.warn('Sheet2 gagal dibaca, pakai daftar cadangan:',e.message); }
+}
 async function loadRemote(){
+  await loadNames();
   let lastErr;
   for(const u of SRC){
     try{
@@ -368,6 +413,8 @@ $('#file').onchange=async ev=>{
       if(!window.XLSX) await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(new Error('Gagal memuat pembaca XLSX'));document.head.appendChild(s);});
       const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
       const name=wb.SheetNames.find(n=>norm(n)==='summary')||wb.SheetNames[0];
+      const mapName=wb.SheetNames.find(n=>norm(n)==='sheet2');
+      if(mapName){ try{ NAMES=toNames(XLSX.utils.sheet_to_json(wb.Sheets[mapName],{header:1,raw:false,defval:''})); NAMES_SRC='Sheet2 (file)'; }catch(e){} }
       rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:false,defval:'',dateNF:'dd/mm/yyyy'});
     } else rows=parseCSV(await f.text());
     const res=toRecords(rows); setData({...res,source:'File: '+f.name});
@@ -378,16 +425,17 @@ $('#file').onchange=async ev=>{
 /* ---------- filters ---------- */
 const F={from:'',to:'',month:'',brand:'',loc:'',type:'',status:'',eksp:''};
 const ui={storeBy:'name',metric:{store:'req',brand:'req',status:'req',ship:'req',eksp:'req'},sort:{}};
-function fillSelect(el,vals,cur,labelFn=v=>v){
+function fillSelect(el,vals,cur,labelFn=v=>v,sortByLabel=false){
+  if(sortByLabel) vals=vals.slice().sort((a,b)=>labelFn(a).localeCompare(labelFn(b)));
   el.innerHTML='<option value="">Semua</option>'+vals.map(v=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(labelFn(v))}</option>`).join('');
 }
 function uniq(k){return [...new Set(ALL.map(r=>r[k]))].sort((a,b)=>String(a).localeCompare(String(b)));}
 function buildFilters(){
   const months=[...new Set(ALL.filter(r=>r.req!=null).map(r=>ymKey(r.req)))].sort();
   fillSelect($('#fMonth'),months,F.month,ymLabel);
-  fillSelect($('#fBrand'),uniq('brand'),F.brand);
-  fillSelect($('#fLoc'),uniq('loc'),F.loc);
-  fillSelect($('#fType'),uniq('type'),F.type);
+  fillSelect($('#fBrand'),uniq('brand'),F.brand,v=>lblF('brand',v),true);
+  fillSelect($('#fLoc'),uniq('loc'),F.loc,v=>lblF('loc',v),true);
+  fillSelect($('#fType'),uniq('type'),F.type,v=>lbl('type',v),true);
   fillSelect($('#fStatus'),uniq('status'),F.status);
   fillSelect($('#fEksp'),uniq('eksp'),F.eksp);
 }
@@ -537,7 +585,7 @@ function renderSLA(rows){
   ];
   const months=dimSla(r=>r.req!=null?ymKey(r.req):null).map(g=>({...g,key:g.k,k:ymLabel(g.k)}));
   table($('#slaMonth'),'slaMonth',slaCols('Bulan',g=>g.key),months,{defSort:{c:0,d:1}});
-  table($('#slaBrand'),'slaBrand',slaCols('Brand').filter((_,i)=>![3,5].includes(i)),dimSla(r=>r.brand),{defSort:{c:1,d:-1}});
+  table($('#slaBrand'),'slaBrand',slaCols('Brand').filter((_,i)=>![3,5].includes(i)),dimSla(r=>lbl('brand',r.brand)),{defSort:{c:1,d:-1}});
   table($('#slaEksp'),'slaEksp',slaCols('Ekspedisi').filter((_,i)=>![3,5].includes(i)),dimSla(r=>r.eksp),{defSort:{c:1,d:-1}});
 
   // outstanding
@@ -547,7 +595,7 @@ function renderSLA(rows){
       return {...r,tahap,aging:base!=null?Math.round((today-base)/DAY):null,agingReq:r.req!=null?Math.round((today-r.req)/DAY):null};});
   $('#outCount').textContent=fmt(outU.length)+' request · '+fmt(outU.reduce((s,r)=>s+r.qty,0))+' pcs';
   table($('#outTable'),'out',[
-    {h:'Request Number',v:r=>r.reqNo},{h:'Store',v:r=>r.store},{h:'Brand',v:r=>r.brand},{h:'Status',v:r=>r.status},
+    {h:'Request Number',v:r=>r.reqNo},{h:'Store',v:r=>r.store},{h:'Brand',v:r=>lbl('brand',r.brand)},{h:'Status',v:r=>r.status},
     {h:'Tahap',v:r=>r.tahap,f:r=>`<span class="pill ${r.tahap==='Belum Picked'?'bad':'ok'}" style="${r.tahap==='Belum Shipped'?'color:var(--text-2);background:var(--surface-2)':''}">${r.tahap}</span>`},
     {h:'Shipped Status',v:r=>r.ship},{h:'Request Date',v:r=>r.req??0,f:r=>dmy(r.req)},{h:'Picked',v:r=>r.picked??0,f:r=>dmy(r.picked)},
     {h:'Aging tahap (hari)',num:1,v:r=>r.aging,f:r=>fmt(r.aging)},{h:'Aging sejak request',num:1,v:r=>r.agingReq,f:r=>fmt(r.agingReq)},
@@ -574,16 +622,16 @@ function render(){
     [`SLA Total ≤ ${T} hari`,fpct(pct(sla.filter(x=>x<=T).length,sla.length)),`dari ${fmt(sla.length)} request terkirim`],
   ].map(([l,v,n])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join('');
 
-  const storeGroups = ui.storeBy==='name' ? group(rows,r=>r.store) : group(rows,r=>r.loc);
-  summaryCard('cStore','store',ui.storeBy==='name'?'Store':'Kode Lokasi',storeGroups,{limit:15,search:$('#storeSearch').value});
-  summaryCard('cBrand','brand','Brand',group(rows,r=>r.brand));
+  const storeGroups = ui.storeBy==='name' ? group(rows,r=>r.store) : group(rows,r=>lbl('loc',r.loc));
+  summaryCard('cStore','store',ui.storeBy==='name'?'Store':'Lokasi',storeGroups,{limit:15,search:$('#storeSearch').value});
+  summaryCard('cBrand','brand','Brand',group(rows,r=>lbl('brand',r.brand)));
   summaryCard('cStatus','status','Request Status',group(rows,r=>r.status));
   summaryCard('cShip','ship','Shipped Status',group(rows,r=>r.ship));
   summaryCard('cEksp','eksp','Ekspedisi',group(rows,r=>r.eksp),{limit:12});
   renderSLA(rows);
 
   const filt=Object.values(F).some(Boolean);
-  $('#meta').innerHTML=`Sumber: <b>${esc(META.source)}</b>${META.updated?` · Sheet diperbarui: <b>${esc(META.updated)}</b>`:''} · Dimuat: <b>${META.loadedAt.toLocaleString('id-ID')}</b> · ${fmt(totReq)} dari ${fmt(ALL.length)} request${filt?' (terfilter)':''}`;
+  $('#meta').innerHTML=`Sumber: <b>${esc(META.source)}</b>${META.updated?` · Sheet diperbarui: <b>${esc(META.updated)}</b>`:''}${NAMES_SRC==='cadangan'?' · <span title="Sheet2 tidak terbaca, nama lengkap memakai daftar cadangan">nama brand/lokasi: daftar cadangan</span>':''} · Dimuat: <b>${META.loadedAt.toLocaleString('id-ID')}</b> · ${fmt(totReq)} dari ${fmt(ALL.length)} request${filt?' (terfilter)':''}`;
 }
 
 refresh();
