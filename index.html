@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard TRFO Monitoring – Warehouse Malatek</title>
+<meta name="robots" content="noindex">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f5f6f8; --surface:#ffffff; --surface-2:#f0f2f5; --border:#e3e6ea;
+  --text:#191919; --text-2:#5f6368; --text-3:#8a8f96;
+  --s1:#257de0; --s1-soft:#cce3fd; --s2:#f47230;
+  --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d;
+  --good-ink:#006c10; --crit-ink:#b42324;
+  --shadow:0 1px 2px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#111214; --surface:#191919; --surface-2:#222326; --border:#2e3034;
+    --text:#efefef; --text-2:#a7abb1; --text-3:#7d8187;
+    --s1:#338ced; --s1-soft:#1b3a60; --s2:#e76624;
+    --good-ink:#3ccf55; --crit-ink:#f07778; --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#111214; --surface:#191919; --surface-2:#222326; --border:#2e3034;
+  --text:#efefef; --text-2:#a7abb1; --text-3:#7d8187;
+  --s1:#338ced; --s1-soft:#1b3a60; --s2:#e76624;
+  --good-ink:#3ccf55; --crit-ink:#f07778; --shadow:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:1320px;margin:0 auto;padding:20px 20px 60px}
+header.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+h1{font-size:20px;margin:0;font-weight:650;letter-spacing:-.01em}
+.sub{color:var(--text-2);font-size:12.5px;margin-top:3px}
+.sub b{color:var(--text);font-weight:600}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,.btn,select,input{font:inherit;color:inherit}
+button,.btn{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 12px;cursor:pointer;box-shadow:var(--shadow)}
+button:hover,.btn:hover{border-color:var(--text-3)}
+button.primary{background:var(--s1);border-color:var(--s1);color:#fff}
+.btn input{display:none}
+.filters{position:sticky;top:0;z-index:20;background:var(--bg);padding:10px 0 12px;border-bottom:1px solid var(--border);margin-bottom:16px;
+  display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.f{display:flex;flex-direction:column;gap:3px;min-width:120px}
+.f label{font-size:11.5px;color:var(--text-2);font-weight:500}
+.f select,.f input{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-height:34px}
+.f input[type=number]{width:70px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow)}
+.kpi .l{font-size:12px;color:var(--text-2)}
+.kpi .v{font-size:24px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kpi .n{font-size:12px;color:var(--text-3);margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:var(--shadow);min-width:0}
+.card.full{grid-column:1/-1}
+.card h2{font-size:15px;margin:0;font-weight:620}
+.card .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.card .desc{font-size:12px;color:var(--text-2);margin-top:2px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;box-shadow:none;padding:5px 10px;font-size:12.5px;background:var(--surface)}
+.seg button+button{border-left:1px solid var(--border)}
+.seg button.on{background:var(--s1);color:#fff}
+/* horizontal bars */
+.hbars{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.hb{display:grid;grid-template-columns:minmax(90px,190px) 1fr 86px;gap:8px;align-items:center;font-size:12.5px;cursor:default}
+.hb .k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.hb .t{height:16px;position:relative}
+.hb .b{height:100%;background:var(--s1);border-radius:0 4px 4px 0;min-width:2px}
+.hb .val{text-align:right;font-variant-numeric:tabular-nums;color:var(--text-2)}
+.hb:hover .b{filter:brightness(1.12)}
+.hb:hover .k{font-weight:600}
+/* tables */
+.tw{max-height:360px;overflow:auto;border:1px solid var(--border);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:6px 9px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+th{position:sticky;top:0;background:var(--surface-2);font-weight:600;color:var(--text-2);cursor:pointer;user-select:none;z-index:1}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:hover td{background:var(--surface-2)}
+tfoot td{font-weight:650;background:var(--surface-2);position:sticky;bottom:0}
+th .ar{color:var(--text-3);font-size:10px;margin-left:3px}
+.search{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 9px;min-width:200px}
+/* SLA */
+.stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.stage{border:1px solid var(--border);border-radius:10px;padding:14px;background:var(--surface)}
+.stage .ttl{font-size:12.5px;color:var(--text-2);font-weight:550}
+.stage .big{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums;margin:2px 0}
+.stage .big small{font-size:13px;color:var(--text-2);font-weight:500}
+.stage .row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-2);margin-top:3px}
+.stage .row b{color:var(--text);font-variant-numeric:tabular-nums;font-weight:600}
+.meter{height:8px;background:var(--surface-2);border-radius:4px;overflow:hidden;margin-top:8px;display:flex;gap:2px}
+.meter i{display:block;height:100%}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:1px 7px;border-radius:99px;font-weight:600}
+.pill.ok{color:var(--good-ink);background:color-mix(in srgb,var(--good) 14%,transparent)}
+.pill.bad{color:var(--crit-ink);background:color-mix(in srgb,var(--crit) 14%,transparent)}
+.hist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.hist h3,.sec h3{font-size:13px;margin:0 0 8px;font-weight:600}
+.vbars{display:flex;align-items:flex-end;gap:4px;height:140px;border-bottom:1px solid var(--border);padding-top:16px}
+.vb{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative;cursor:default}
+.vb .c{width:100%;max-width:34px;border-radius:4px 4px 0 0;background:var(--s1);min-height:1px}
+.vb.over .c{background:var(--s2)}
+.vb .cnt{font-size:10.5px;color:var(--text-2);margin-bottom:2px;font-variant-numeric:tabular-nums}
+.vlabels{display:flex;gap:4px;margin-top:4px}
+.vlabels span{flex:1;text-align:center;font-size:10.5px;color:var(--text-3)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--text-2);margin:2px 0 10px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.two.store2{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.sec{margin-top:16px}
+.note{font-size:12px;color:var(--text-2);margin-top:8px}
+.tag{font-size:11px;padding:1px 6px;border-radius:5px;background:var(--surface-2);color:var(--text-2)}
+#tip{position:fixed;pointer-events:none;z-index:99;background:var(--text);color:var(--surface);padding:6px 9px;border-radius:7px;font-size:12px;line-height:1.4;max-width:300px;opacity:0;transition:opacity .08s;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+#tip b{font-weight:650}
+#status{padding:40px;text-align:center;color:var(--text-2)}
+#status.err{color:var(--crit-ink)}
+.hidden{display:none!important}
+@media (max-width:900px){
+  .grid,.two,.two.store2,.stages,.hist{grid-template-columns:1fr}
+  .hb{grid-template-columns:minmax(80px,130px) 1fr 70px}
+  .filters{position:static}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Dashboard TRFO Monitoring – Warehouse Malatek</h1>
+      <div class="sub" id="meta">Memuat data…</div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="btnRefresh" title="Ambil ulang data terbaru dari Google Sheet">↻ Refresh data</button>
+      <label class="btn" title="Pakai file CSV/XLSX hasil download sheet jika Google Sheet tidak bisa diakses">⤓ Upload file<input type="file" id="file" accept=".csv,.xlsx,.xls"></label>
+      <a class="btn" id="srcLink" target="_blank" rel="noopener" style="text-decoration:none">Buka Sheet ↗</a>
+      <button id="btnTheme" title="Ganti tema terang/gelap">◐ Tema</button>
+    </div>
+  </header>
+
+  <div id="status">Mengambil data dari Google Sheet…</div>
+
+  <div id="app" class="hidden">
+    <div class="filters">
+      <div class="f"><label>Request dari</label><input type="date" id="fFrom"></div>
+      <div class="f"><label>Request sampai</label><input type="date" id="fTo"></div>
+      <div class="f"><label>Bulan</label><select id="fMonth"></select></div>
+      <div class="f"><label>Brand</label><select id="fBrand"></select></div>
+      <div class="f"><label>Lokasi Store</label><select id="fLoc"></select></div>
+      <div class="f"><label>Tipe Request</label><select id="fType"></select></div>
+      <div class="f"><label>Request Status</label><select id="fStatus"></select></div>
+      <div class="f"><label>Ekspedisi</label><select id="fEksp"></select></div>
+      <div class="f"><label>&nbsp;</label><button id="btnReset">Reset filter</button></div>
+    </div>
+
+    <section class="kpis" id="kpis"></section>
+
+    <div class="grid">
+      <div class="card full" id="cStore">
+        <div class="hd">
+          <div><h2>1. Request per Store</h2><div class="desc">Jumlah request & pcs per store. Grafik menampilkan 15 teratas; tabel memuat semua.</div></div>
+          <div class="actions">
+            <div class="seg" data-key="storeBy"><button data-v="name" class="on">Nama Store</button><button data-v="loc">Kode Lokasi</button></div>
+            <div class="seg" data-key="metric:store"><button data-v="req" class="on">Request</button><button data-v="pcs">Pcs</button></div>
+          </div>
+        </div>
+        <div class="two store2">
+          <div class="body-chart"></div>
+          <div><input class="search" id="storeSearch" placeholder="Cari store / kode lokasi…" style="margin-bottom:8px;width:100%"><div class="body-table"></div></div>
+        </div>
+      </div>
+
+      <div class="card" id="cBrand">
+        <div class="hd"><div><h2>2. Request per Brand</h2><div class="desc">Jumlah request & pcs per brand.</div></div>
+          <div class="seg" data-key="metric:brand"><button data-v="req" class="on">Request</button><button data-v="pcs">Pcs</button></div></div>
+        <div class="body-chart"></div><div class="body-table"></div>
+      </div>
+
+      <div class="card" id="cStatus">
+        <div class="hd"><div><h2>3. Request per Status</h2><div class="desc">Berdasarkan kolom <span class="tag">Request Status</span>.</div></div>
+          <div class="seg" data-key="metric:status"><button data-v="req" class="on">Request</button><button data-v="pcs">Pcs</button></div></div>
+        <div class="body-chart"></div><div class="body-table"></div>
+      </div>
+
+      <div class="card" id="cShip">
+        <div class="hd"><div><h2>4. Request per Shipped Status</h2><div class="desc">Berdasarkan kolom <span class="tag">Shipped Status</span>.</div></div>
+          <div class="seg" data-key="metric:ship"><button data-v="req" class="on">Request</button><button data-v="pcs">Pcs</button></div></div>
+        <div class="body-chart"></div><div class="body-table"></div>
+      </div>
+
+      <div class="card" id="cEksp">
+        <div class="hd"><div><h2>5. Request per Ekspedisi</h2><div class="desc">Nama ekspedisi disatukan tanpa beda huruf besar/kecil (mis. Lalamove = LALAMOVE).</div></div>
+          <div class="seg" data-key="metric:eksp"><button data-v="req" class="on">Request</button><button data-v="pcs">Pcs</button></div></div>
+        <div class="body-chart"></div><div class="body-table"></div>
+      </div>
+
+      <div class="card full" id="cSla">
+        <div class="hd">
+          <div><h2>6. SLA: Request → Picked → Shipped</h2>
+            <div class="desc">Selisih hari kalender antar tanggal: <b>Proses</b> = Request Date → Picked, <b>Shipping</b> = Picked → Shipped, <b>Total</b> = Request Date → Shipped. Request berstatus CANCEL / DOUBLE tidak dihitung.</div></div>
+          <div class="actions">
+            <div class="f" style="min-width:auto"><label>Target Proses (hari)</label><input type="number" min="0" id="tProc" value="2"></div>
+            <div class="f" style="min-width:auto"><label>Target Shipping (hari)</label><input type="number" min="0" id="tShip" value="2"></div>
+            <div class="f" style="min-width:auto"><label>Target Total (hari)</label><input type="number" min="0" id="tTot" value="4"></div>
+          </div>
+        </div>
+        <div class="stages" id="stages"></div>
+        <div class="legend"><span><i style="background:var(--s1)"></i>Sesuai target (≤ target)</span><span><i style="background:var(--s2)"></i>Melewati target</span></div>
+        <div class="hist" id="hist"></div>
+        <div class="sec"><h3>SLA per Bulan (bulan Request Date)</h3><div id="slaMonth"></div></div>
+        <div class="two sec">
+          <div><h3>SLA per Brand</h3><div id="slaBrand"></div></div>
+          <div><h3>SLA per Ekspedisi</h3><div id="slaEksp"></div></div>
+        </div>
+        <div class="sec"><h3>Outstanding – belum Picked / belum Shipped <span class="tag" id="outCount"></span></h3>
+          <div class="desc" style="font-size:12px;color:var(--text-2);margin-bottom:6px">Aging dihitung dari Request Date (atau tanggal Picked untuk yang menunggu kirim) sampai hari ini.</div>
+          <div id="outTable"></div></div>
+        <div class="note" id="slaNote"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="tip"></div>
+
+<script>
+/* =================== KONFIGURASI =================== */
+const SHEET_ID = '1kWe6iq-etCYoMX88D9tZUE68-JVko7CufPUpCQGgu9c';
+const SHEET_GID = '0';           // tab SUMMARY
+const AUTO_REFRESH_MIN = 5;      // refresh otomatis tiap N menit (0 = mati)
+/* =================================================== */
+
+const SRC = [
+  `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${SHEET_GID}`,
+  `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=0&gid=${SHEET_GID}`
+];
+document.getElementById('srcLink').href = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${SHEET_GID}`;
+
+const $ = s => document.querySelector(s);
+const fmt = n => (n==null||isNaN(n)) ? '–' : Math.round(n).toLocaleString('id-ID');
+const fmt1 = n => (n==null||isNaN(n)) ? '–' : n.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1});
+const pct = (a,b) => b ? (a/b*100) : NaN;
+const fpct = v => isNaN(v) ? '–' : v.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {get(k,d){try{const v=localStorage.getItem('trfo:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('trfo:'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- theme ---------- */
+(function(){const t=store.get('theme',null); if(t) document.documentElement.dataset.theme=t;})();
+$('#btnTheme').onclick=()=>{const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  const nx=cur==='dark'?'light':'dark';document.documentElement.dataset.theme=nx;store.set('theme',nx);};
+
+/* ---------- CSV ---------- */
+function parseCSV(text){
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){f+='"';i++;} else q=false; } else f+=c; }
+    else if(c==='"') q=true;
+    else if(c===','){row.push(f);f='';}
+    else if(c==='\n'){row.push(f);rows.push(row);row=[];f='';}
+    else if(c!=='\r') f+=c;
+  }
+  if(f!==''||row.length){row.push(f);rows.push(row);}
+  return rows;
+}
+
+/* ---------- helpers ---------- */
+const norm = s => String(s??'').replace(/\s+/g,' ').trim().toLowerCase();
+function num(s){ if(s==null) return 0; s=String(s).trim(); if(!s) return 0; const n=parseFloat(s.replace(/,/g,'')); return isNaN(n)?0:n; }
+function pdate(s){
+  if(s==null) return null;
+  if(s instanceof Date) return isNaN(s)?null:Date.UTC(s.getFullYear(),s.getMonth(),s.getDate());
+  s=String(s).trim(); if(!s) return null;
+  let m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);           // dd/mm/yyyy
+  if(m){let y=+m[3]; if(y<100) y+=2000; const d=+m[1], mo=+m[2]; if(mo<1||mo>12||d<1||d>31) return null; return Date.UTC(y,mo-1,d);}
+  m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if(m) return Date.UTC(+m[1],+m[2]-1,+m[3]);
+  if(/^\d{5}(\.\d+)?$/.test(s)){const v=+s; if(v>30000&&v<70000) return Math.round((v-25569))*86400000;} // serial
+  return null;
+}
+const DAY=86400000;
+const iso = t => t==null?'':new Date(t).toISOString().slice(0,10);
+const dmy = t => {if(t==null) return '';const d=new Date(t);return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+d.getUTCFullYear();};
+const BULAN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const ymKey = t => {const d=new Date(t);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0');};
+const ymLabel = k => {const [y,m]=k.split('-');return BULAN[+m-1]+' '+y;};
+const todayUTC = () => {const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());};
+
+/* ---------- transform sheet rows → records ---------- */
+function toRecords(rows){
+  // cari baris header
+  let hi=rows.findIndex(r=>r.some(c=>norm(c)==='request number') && r.some(c=>norm(c)==='store name'));
+  if(hi<0) throw new Error('Header tabel (Request Number / Store Name) tidak ditemukan di sheet.');
+  // "Updated As Per"
+  let updated='';
+  for(let i=0;i<hi;i++){const j=rows[i].findIndex(c=>norm(c)==='updated as per'); if(j>=0&&rows[i+1]) {updated=rows[i+1][j]||'';break;}}
+  const H=rows[hi].map(norm);
+  const col=(name,nth=0)=>{let k=-1;for(let i=0;i<H.length;i++) if(H[i]===name){ if(nth===0) return i; nth--; } return k;};
+  const C={reqNo:col('request number'),brand:col('brand'),loc:col('store location'),type:col('request type'),
+    d1:col('request date'),d2:col('request date',1),store:col('store name'),qty:col('qty'),confirm:col('confirm qty'),
+    coly:col('total coly'),status:col('request status'),ship:col('shipped status'),pick:col('picked status'),
+    eksp:col('ekspedisi'),picked:col('picked'),shipped:col('shipped'),trfo:col('transfer #')};
+  const miss=['reqNo','store','qty','picked','shipped'].filter(k=>C[k]<0);
+  if(miss.length) throw new Error('Kolom wajib tidak ditemukan: '+miss.join(', '));
+  const g=(r,k)=>C[k]>=0?String(r[C[k]]??'').trim():'';
+  const out=[];
+  for(let i=hi+1;i<rows.length;i++){
+    const r=rows[i]; const reqNo=g(r,'reqNo'); const st=g(r,'store'); const qty=num(g(r,'qty'));
+    if(!reqNo || (!st && !qty)) continue;
+    const eRaw=g(r,'eksp').replace(/\s+/g,' ');
+    const shipS=g(r,'ship');
+    out.push({
+      reqNo, store: st||'(Tanpa Nama Store)',
+      brand: g(r,'brand').toUpperCase()||'(Tanpa Brand)',
+      loc: g(r,'loc').toUpperCase()||'(Tanpa Kode)',
+      type: g(r,'type').toUpperCase()||'(Kosong)',
+      req: pdate(g(r,'d1'))??pdate(g(r,'d2')),
+      qty, confirm:num(g(r,'confirm')), coly:num(g(r,'coly')),
+      status: g(r,'status').toUpperCase()||'(Kosong)',
+      ship: shipS ? shipS.replace(/\b\w/g,c=>c.toUpperCase()) : 'Belum Ada Status',
+      pick: g(r,'pick').toUpperCase(),
+      eksp: eRaw ? eRaw.toUpperCase() : '(Belum Diisi)',
+      picked: pdate(g(r,'picked')), shipped: pdate(g(r,'shipped')),
+      trfo: g(r,'trfo')
+    });
+  }
+  return {records:out, updated};
+}
+
+/* ---------- loading ---------- */
+let ALL=[], META={updated:'',source:'',loadedAt:null};
+async function loadRemote(){
+  let lastErr;
+  for(const u of SRC){
+    try{
+      const r=await fetch(u+'&_='+Date.now(),{cache:'no-store'});
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      const t=await r.text();
+      if(/^\s*<(!doctype|html)/i.test(t)) throw new Error('Sheet tidak publik (perlu akses "Siapa saja yang memiliki link").');
+      const res=toRecords(parseCSV(t));
+      if(!res.records.length) throw new Error('Tidak ada baris data.');
+      return {...res, source:'Google Sheet (live)'};
+    }catch(e){lastErr=e;}
+  }
+  throw lastErr;
+}
+function setData(res){
+  ALL=res.records; META={updated:res.updated, source:res.source, loadedAt:new Date()};
+  $('#status').classList.add('hidden'); $('#app').classList.remove('hidden');
+  buildFilters(); render();
+}
+async function refresh(){
+  const b=$('#btnRefresh'); b.disabled=true; b.textContent='↻ Memuat…';
+  try{ setData(await loadRemote()); }
+  catch(e){
+    if(!ALL.length){const s=$('#status'); s.classList.remove('hidden'); s.classList.add('err');
+      s.innerHTML='Gagal mengambil data dari Google Sheet: '+esc(e.message)+'<br><span style="color:var(--text-2)">Coba Refresh lagi, atau download tab SUMMARY sebagai CSV/XLSX lalu klik <b>Upload file</b>.</span>';}
+    else alert('Gagal refresh: '+e.message);
+  } finally { b.disabled=false; b.textContent='↻ Refresh data'; }
+}
+$('#btnRefresh').onclick=refresh;
+$('#file').onchange=async ev=>{
+  const f=ev.target.files[0]; if(!f) return;
+  try{
+    let rows;
+    if(/\.xlsx?$/i.test(f.name)){
+      if(!window.XLSX) await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(new Error('Gagal memuat pembaca XLSX'));document.head.appendChild(s);});
+      const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+      const name=wb.SheetNames.find(n=>norm(n)==='summary')||wb.SheetNames[0];
+      rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:false,defval:'',dateNF:'dd/mm/yyyy'});
+    } else rows=parseCSV(await f.text());
+    const res=toRecords(rows); setData({...res,source:'File: '+f.name});
+  }catch(e){alert('File tidak bisa dibaca: '+e.message);}
+  ev.target.value='';
+};
+
+/* ---------- filters ---------- */
+const F={from:'',to:'',month:'',brand:'',loc:'',type:'',status:'',eksp:''};
+const ui={storeBy:'name',metric:{store:'req',brand:'req',status:'req',ship:'req',eksp:'req'},sort:{}};
+function fillSelect(el,vals,cur,labelFn=v=>v){
+  el.innerHTML='<option value="">Semua</option>'+vals.map(v=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(labelFn(v))}</option>`).join('');
+}
+function uniq(k){return [...new Set(ALL.map(r=>r[k]))].sort((a,b)=>String(a).localeCompare(String(b)));}
+function buildFilters(){
+  const months=[...new Set(ALL.filter(r=>r.req!=null).map(r=>ymKey(r.req)))].sort();
+  fillSelect($('#fMonth'),months,F.month,ymLabel);
+  fillSelect($('#fBrand'),uniq('brand'),F.brand);
+  fillSelect($('#fLoc'),uniq('loc'),F.loc);
+  fillSelect($('#fType'),uniq('type'),F.type);
+  fillSelect($('#fStatus'),uniq('status'),F.status);
+  fillSelect($('#fEksp'),uniq('eksp'),F.eksp);
+}
+[['fFrom','from'],['fTo','to'],['fMonth','month'],['fBrand','brand'],['fLoc','loc'],['fType','type'],['fStatus','status'],['fEksp','eksp']]
+ .forEach(([id,k])=>{$('#'+id).addEventListener('change',e=>{F[k]=e.target.value;render();});});
+$('#btnReset').onclick=()=>{Object.keys(F).forEach(k=>F[k]='');$('#fFrom').value='';$('#fTo').value='';buildFilters();render();};
+function filtered(){
+  const from=F.from?pdate(F.from):null, to=F.to?pdate(F.to):null;
+  return ALL.filter(r=>{
+    if(from!=null && (r.req==null||r.req<from)) return false;
+    if(to!=null && (r.req==null||r.req>to)) return false;
+    if(F.month && (r.req==null||ymKey(r.req)!==F.month)) return false;
+    if(F.brand && r.brand!==F.brand) return false;
+    if(F.loc && r.loc!==F.loc) return false;
+    if(F.type && r.type!==F.type) return false;
+    if(F.status && r.status!==F.status) return false;
+    if(F.eksp && r.eksp!==F.eksp) return false;
+    return true;
+  });
+}
+document.querySelectorAll('.seg').forEach(seg=>seg.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  const key=seg.dataset.key;
+  if(key==='storeBy') ui.storeBy=b.dataset.v; else ui.metric[key.split(':')[1]]=b.dataset.v;
+  render();
+}));
+$('#storeSearch').addEventListener('input',()=>render());
+['tProc','tShip','tTot'].forEach(id=>{const el=$('#'+id); el.value=store.get(id,el.value); el.addEventListener('input',()=>{store.set(id,el.value);render();});});
+
+/* ---------- tooltip ---------- */
+const tip=$('#tip');
+document.addEventListener('mousemove',e=>{
+  const t=e.target.closest('[data-tip]');
+  if(!t){tip.style.opacity=0;return;}
+  tip.innerHTML=t.dataset.tip; tip.style.opacity=1;
+  const w=tip.offsetWidth,h=tip.offsetHeight;
+  let x=e.clientX+14,y=e.clientY+14; if(x+w>innerWidth-8) x=e.clientX-w-14; if(y+h>innerHeight-8) y=e.clientY-h-14;
+  tip.style.left=x+'px'; tip.style.top=y+'px';
+});
+
+/* ---------- aggregation ---------- */
+function group(rows,keyFn){
+  const m=new Map();
+  for(const r of rows){const k=keyFn(r); let g=m.get(k); if(!g){g={k,req:0,qty:0,confirm:0,coly:0};m.set(k,g);} g.req++; g.qty+=r.qty; g.confirm+=r.confirm; g.coly+=r.coly;}
+  return [...m.values()];
+}
+
+/* ---------- renderers ---------- */
+function hbars(el,groups,metric,{limit=999,order=null}={}){
+  const val=g=>metric==='pcs'?g.qty:g.req;
+  let gs=order?groups.slice():groups.slice().sort((a,b)=>val(b)-val(a));
+  const extra=gs.length>limit?gs.length-limit:0; gs=gs.slice(0,limit);
+  const max=Math.max(1,...gs.map(val));
+  const totReq=groups.reduce((s,g)=>s+g.req,0), totQty=groups.reduce((s,g)=>s+g.qty,0);
+  el.innerHTML=`<div class="hbars">${gs.map(g=>{
+    const t=`<b>${esc(g.k)}</b><br>Request: ${fmt(g.req)} (${fpct(pct(g.req,totReq))})<br>Pcs request: ${fmt(g.qty)} (${fpct(pct(g.qty,totQty))})<br>Pcs confirm: ${fmt(g.confirm)}`;
+    return `<div class="hb" data-tip="${esc(t)}"><div class="k">${esc(g.k)}</div><div class="t"><div class="b" style="width:${(val(g)/max*100).toFixed(2)}%"></div></div><div class="val">${fmt(val(g))}</div></div>`;}).join('')}</div>`
+    +(extra?`<div class="note" style="margin-top:-6px;margin-bottom:10px">+${extra} kategori lain — lihat tabel.</div>`:'')
+    +`<div class="note" style="margin-top:-4px;margin-bottom:10px">Satuan: ${metric==='pcs'?'pcs (Qty request)':'jumlah request'}</div>`;
+}
+function table(el,id,cols,rows,{foot=null,defSort=null}={}){
+  const s=ui.sort[id]||defSort||{c:null,d:-1};
+  let rs=rows.slice();
+  if(s.c!=null){const c=cols[s.c]; rs.sort((a,b)=>{const x=c.sv?c.sv(a):c.v(a), y=c.sv?c.sv(b):c.v(b);
+    if(typeof x==='number'||typeof y==='number') return ((x??-Infinity)-(y??-Infinity))*s.d; return String(x).localeCompare(String(y))*s.d;});}
+  el.innerHTML=`<div class="tw"><table><thead><tr>${cols.map((c,i)=>`<th class="${c.num?'num':''}" data-i="${i}">${c.h}${s.c===i?`<span class="ar">${s.d>0?'▲':'▼'}</span>`:''}</th>`).join('')}</tr></thead>
+  <tbody>${rs.map(r=>`<tr>${cols.map(c=>`<td class="${c.num?'num':''}">${c.f?c.f(r):esc(c.v(r))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}" style="text-align:center;color:var(--text-3)">Tidak ada data</td></tr>`}</tbody>
+  ${foot?`<tfoot><tr>${foot.map((f,i)=>`<td class="${cols[i].num?'num':''}">${f}</td>`).join('')}</tr></tfoot>`:''}</table></div>`;
+  el.querySelectorAll('th').forEach(th=>th.onclick=()=>{const i=+th.dataset.i; const cur=ui.sort[id]||defSort||{}; ui.sort[id]={c:i,d:cur.c===i?-cur.d:(cols[i].num?-1:1)}; render();});
+}
+function summaryCols(label,totReq,totQty){
+  return [
+    {h:label,v:g=>g.k},
+    {h:'Request',num:1,v:g=>g.req,f:g=>fmt(g.req)},
+    {h:'% Req',num:1,v:g=>pct(g.req,totReq),f:g=>fpct(pct(g.req,totReq))},
+    {h:'Pcs Request',num:1,v:g=>g.qty,f:g=>fmt(g.qty)},
+    {h:'% Pcs',num:1,v:g=>pct(g.qty,totQty),f:g=>fpct(pct(g.qty,totQty))},
+    {h:'Pcs Confirm',num:1,v:g=>g.confirm,f:g=>fmt(g.confirm)},
+    {h:'Fulfil %',num:1,v:g=>pct(g.confirm,g.qty),f:g=>fpct(pct(g.confirm,g.qty))},
+  ];
+}
+function summaryCard(cardId,key,label,groups,opt={}){
+  const card=$('#'+cardId);
+  const totReq=groups.reduce((s,g)=>s+g.req,0), totQty=groups.reduce((s,g)=>s+g.qty,0), totC=groups.reduce((s,g)=>s+g.confirm,0);
+  hbars(card.querySelector('.body-chart'),groups,ui.metric[key],opt);
+  let tg=groups; if(opt.search){const q=norm(opt.search); tg=groups.filter(g=>norm(g.k).includes(q));}
+  table(card.querySelector('.body-table'),key,summaryCols(label,totReq,totQty),tg,
+    {defSort:{c:1,d:-1},foot:['Total',fmt(totReq),'100%',fmt(totQty),'100%',fmt(totC),fpct(pct(totC,totQty))]});
+}
+
+/* ---------- SLA ---------- */
+const median=a=>{if(!a.length) return NaN; const s=a.slice().sort((x,y)=>x-y), m=s.length>>1; return s.length%2?s[m]:(s[m-1]+s[m])/2;};
+const pctl=(a,p)=>{if(!a.length) return NaN; const s=a.slice().sort((x,y)=>x-y); return s[Math.min(s.length-1,Math.ceil(p*s.length)-1)];};
+const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:NaN;
+const BUCKETS=[[0,0,'0'],[1,1,'1'],[2,2,'2'],[3,3,'3'],[4,4,'4'],[5,5,'5'],[6,7,'6–7'],[8,10,'8–10'],[11,1e9,'>10']];
+function slaCalc(rows){
+  const v={proc:[],ship:[],tot:[]}, anom=[];
+  for(const r of rows){
+    if(r.status==='CANCEL'||r.status==='DOUBLE') continue;
+    const p=(r.req!=null&&r.picked!=null)?(r.picked-r.req)/DAY:null;
+    const s=(r.picked!=null&&r.shipped!=null)?(r.shipped-r.picked)/DAY:null;
+    const t=(r.req!=null&&r.shipped!=null)?(r.shipped-r.req)/DAY:null;
+    if((p!=null&&p<0)||(s!=null&&s<0)||(t!=null&&t<0)){anom.push(r);continue;}
+    if(p!=null) v.proc.push(p); if(s!=null) v.ship.push(s); if(t!=null) v.tot.push(t);
+  }
+  return {v,anom};
+}
+function renderSLA(rows){
+  const T={proc:+$('#tProc').value||0, ship:+$('#tShip').value||0, tot:+$('#tTot').value||0};
+  const {v,anom}=slaCalc(rows);
+  const names={proc:['Proses','Request → Picked'],ship:['Shipping','Picked → Shipped'],tot:['Total','Request → Shipped']};
+  $('#stages').innerHTML=Object.keys(names).map(k=>{
+    const a=v[k], ok=a.filter(x=>x<=T[k]).length, rate=pct(ok,a.length);
+    return `<div class="stage"><div class="ttl">${names[k][0]} · ${names[k][1]}</div>
+      <div class="big">${fmt1(avg(a))} <small>hari rata-rata</small></div>
+      <div class="row"><span>Median / P90</span><b>${fmt1(median(a))} / ${fmt1(pctl(a,.9))} hari</b></div>
+      <div class="row"><span>Sesuai target ≤ ${T[k]} hari</span><b><span class="pill ${rate>=80?'ok':'bad'}">${rate>=80?'✓':'!'} ${fpct(rate)}</span></b></div>
+      <div class="row"><span>Request dihitung</span><b>${fmt(a.length)}</b></div>
+      <div class="meter" data-tip="${esc(`Sesuai target: ${fmt(ok)} request<br>Melewati target: ${fmt(a.length-ok)} request`)}"><i style="width:${isNaN(rate)?0:rate}%;background:var(--s1)"></i><i style="flex:1;background:var(--s2)"></i></div></div>`;}).join('');
+  $('#hist').innerHTML=Object.keys(names).map(k=>{
+    const a=v[k]; const cnt=BUCKETS.map(([lo,hi])=>a.filter(x=>x>=lo&&x<=hi).length); const max=Math.max(1,...cnt);
+    return `<div><h3>Distribusi ${names[k][0]} (hari)</h3><div class="vbars">${BUCKETS.map((b,i)=>
+      `<div class="vb ${b[0]>T[k]?'over':''}" data-tip="${esc(`<b>${b[2]} hari</b><br>${fmt(cnt[i])} request (${fpct(pct(cnt[i],a.length))})`)}"><span class="cnt">${cnt[i]?fmt(cnt[i]):''}</span><div class="c" style="height:${(cnt[i]/max*100).toFixed(1)}%"></div></div>`).join('')}</div>
+      <div class="vlabels">${BUCKETS.map(b=>`<span>${b[2]}</span>`).join('')}</div></div>`;}).join('');
+
+  // per dimensi
+  const dimSla=(keyFn)=>{
+    const m=new Map();
+    for(const r of rows){ if(r.status==='CANCEL'||r.status==='DOUBLE') continue;
+      const k=keyFn(r); if(k==null) continue; let g=m.get(k); if(!g){g={k,n:0,p:[],s:[],t:[]};m.set(k,g);} g.n++;
+      const p=(r.req!=null&&r.picked!=null)?(r.picked-r.req)/DAY:null, s=(r.picked!=null&&r.shipped!=null)?(r.shipped-r.picked)/DAY:null, t=(r.req!=null&&r.shipped!=null)?(r.shipped-r.req)/DAY:null;
+      if((p!=null&&p<0)||(s!=null&&s<0)||(t!=null&&t<0)) continue;
+      if(p!=null) g.p.push(p); if(s!=null) g.s.push(s); if(t!=null) g.t.push(t);}
+    return [...m.values()];
+  };
+  const rateCell=(a,t)=>{const r=pct(a.filter(x=>x<=t).length,a.length); return isNaN(r)?'–':`<span class="pill ${r>=80?'ok':'bad'}">${fpct(r)}</span>`;};
+  const slaCols=(label,sortKey)=>[
+    {h:label,v:g=>g.k,sv:sortKey},
+    {h:'Request',num:1,v:g=>g.n,f:g=>fmt(g.n)},
+    {h:'Avg Proses',num:1,v:g=>avg(g.p),f:g=>fmt1(avg(g.p))},
+    {h:`≤${T.proc}h Proses`,num:1,v:g=>pct(g.p.filter(x=>x<=T.proc).length,g.p.length),f:g=>rateCell(g.p,T.proc)},
+    {h:'Avg Shipping',num:1,v:g=>avg(g.s),f:g=>fmt1(avg(g.s))},
+    {h:`≤${T.ship}h Shipping`,num:1,v:g=>pct(g.s.filter(x=>x<=T.ship).length,g.s.length),f:g=>rateCell(g.s,T.ship)},
+    {h:'Avg Total',num:1,v:g=>avg(g.t),f:g=>fmt1(avg(g.t))},
+    {h:`≤${T.tot}h Total`,num:1,v:g=>pct(g.t.filter(x=>x<=T.tot).length,g.t.length),f:g=>rateCell(g.t,T.tot)},
+  ];
+  const months=dimSla(r=>r.req!=null?ymKey(r.req):null).map(g=>({...g,key:g.k,k:ymLabel(g.k)}));
+  table($('#slaMonth'),'slaMonth',slaCols('Bulan',g=>g.key),months,{defSort:{c:0,d:1}});
+  table($('#slaBrand'),'slaBrand',slaCols('Brand').filter((_,i)=>![3,5].includes(i)),dimSla(r=>r.brand),{defSort:{c:1,d:-1}});
+  table($('#slaEksp'),'slaEksp',slaCols('Ekspedisi').filter((_,i)=>![3,5].includes(i)),dimSla(r=>r.eksp),{defSort:{c:1,d:-1}});
+
+  // outstanding
+  const today=todayUTC();
+  const outU=rows.filter(r=>r.status!=='CANCEL'&&r.status!=='DOUBLE'&&r.shipped==null&&r.ship!=='Shipped')
+    .map(r=>{const tahap=r.picked==null?'Belum Picked':'Belum Shipped'; const base=r.picked==null?r.req:r.picked;
+      return {...r,tahap,aging:base!=null?Math.round((today-base)/DAY):null,agingReq:r.req!=null?Math.round((today-r.req)/DAY):null};});
+  $('#outCount').textContent=fmt(outU.length)+' request · '+fmt(outU.reduce((s,r)=>s+r.qty,0))+' pcs';
+  table($('#outTable'),'out',[
+    {h:'Request Number',v:r=>r.reqNo},{h:'Store',v:r=>r.store},{h:'Brand',v:r=>r.brand},{h:'Status',v:r=>r.status},
+    {h:'Tahap',v:r=>r.tahap,f:r=>`<span class="pill ${r.tahap==='Belum Picked'?'bad':'ok'}" style="${r.tahap==='Belum Shipped'?'color:var(--text-2);background:var(--surface-2)':''}">${r.tahap}</span>`},
+    {h:'Shipped Status',v:r=>r.ship},{h:'Request Date',v:r=>r.req??0,f:r=>dmy(r.req)},{h:'Picked',v:r=>r.picked??0,f:r=>dmy(r.picked)},
+    {h:'Aging tahap (hari)',num:1,v:r=>r.aging,f:r=>fmt(r.aging)},{h:'Aging sejak request',num:1,v:r=>r.agingReq,f:r=>fmt(r.agingReq)},
+    {h:'Pcs',num:1,v:r=>r.qty,f:r=>fmt(r.qty)},{h:'Ekspedisi',v:r=>r.eksp}
+  ],outU,{defSort:{c:9,d:-1}});
+
+  const noDate=rows.filter(r=>r.status!=='CANCEL'&&r.status!=='DOUBLE'&&r.ship==='Shipped'&&(r.picked==null||r.shipped==null)).length;
+  $('#slaNote').innerHTML=`Catatan data: ${fmt(anom.length)} request dikeluarkan dari SLA karena urutan tanggal tidak wajar (mis. Picked lebih awal dari Request Date)${anom.length?` — contoh: ${anom.slice(0,5).map(r=>esc(r.reqNo)).join(', ')}`:''}. ${fmt(noDate)} request berstatus Shipped tetapi tanggal Picked/Shipped kosong, sehingga tidak masuk perhitungan tahap tersebut.`;
+}
+
+/* ---------- main render ---------- */
+function render(){
+  const rows=filtered();
+  const totReq=rows.length, totQty=rows.reduce((s,r)=>s+r.qty,0), totC=rows.reduce((s,r)=>s+r.confirm,0);
+  const shipped=rows.filter(r=>r.ship==='Shipped'), shQty=shipped.reduce((s,r)=>s+r.qty,0);
+  const stores=new Set(rows.map(r=>r.store)).size;
+  const sla=slaCalc(rows).v.tot, T=+$('#tTot').value||0;
+  $('#kpis').innerHTML=[
+    ['Total Request',fmt(totReq),`${fmt(stores)} store`],
+    ['Total Pcs Request',fmt(totQty),`rata-rata ${fmt(totReq?totQty/totReq:0)} pcs/request`],
+    ['Pcs Confirm',fmt(totC),`fulfil ${fpct(pct(totC,totQty))} dari pcs request`],
+    ['Request Shipped',fmt(shipped.length),`${fpct(pct(shipped.length,totReq))} · ${fmt(shQty)} pcs`],
+    ['Rata-rata SLA Total',fmt1(avg(sla))+' hari',`median ${fmt1(median(sla))} hari`],
+    [`SLA Total ≤ ${T} hari`,fpct(pct(sla.filter(x=>x<=T).length,sla.length)),`dari ${fmt(sla.length)} request terkirim`],
+  ].map(([l,v,n])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join('');
+
+  const storeGroups = ui.storeBy==='name' ? group(rows,r=>r.store) : group(rows,r=>r.loc);
+  summaryCard('cStore','store',ui.storeBy==='name'?'Store':'Kode Lokasi',storeGroups,{limit:15,search:$('#storeSearch').value});
+  summaryCard('cBrand','brand','Brand',group(rows,r=>r.brand));
+  summaryCard('cStatus','status','Request Status',group(rows,r=>r.status));
+  summaryCard('cShip','ship','Shipped Status',group(rows,r=>r.ship));
+  summaryCard('cEksp','eksp','Ekspedisi',group(rows,r=>r.eksp),{limit:12});
+  renderSLA(rows);
+
+  const filt=Object.values(F).some(Boolean);
+  $('#meta').innerHTML=`Sumber: <b>${esc(META.source)}</b>${META.updated?` · Sheet diperbarui: <b>${esc(META.updated)}</b>`:''} · Dimuat: <b>${META.loadedAt.toLocaleString('id-ID')}</b> · ${fmt(totReq)} dari ${fmt(ALL.length)} request${filt?' (terfilter)':''}`;
+}
+
+refresh();
+if(AUTO_REFRESH_MIN>0) setInterval(()=>{ if(document.visibilityState==='visible' && META.source.startsWith('Google')) refresh(); }, AUTO_REFRESH_MIN*60000);
+</script>
+</body>
+</html>
