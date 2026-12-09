@@ -169,6 +169,7 @@ th .ar{color:var(--text-3);font-size:9px;margin-left:3px}
   #fToggle{display:inline-flex}
   .filters.collapsed .fi{display:none}
   .grid2,.stages,.hist{grid-template-columns:minmax(0,1fr)}
+  #blKpi{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hb{grid-template-columns:minmax(70px,120px) minmax(0,1fr) 56px}
   .search{width:100%}
@@ -289,6 +290,7 @@ th .ar{color:var(--text-3);font-size:9px;margin-left:3px}
             <button data-s="s-sum" class="on">Ringkasan</button>
             <button data-s="s-month">Per Bulan</button>
             <button data-s="s-dim">Per Brand & Ekspedisi</button>
+            <button data-s="s-backlog">Backlog <span id="blCount" class="tag"></span></button>
             <button data-s="s-out">Outstanding <span id="outCount" class="tag"></span></button>
           </div>
           <div class="sub on" id="s-sum">
@@ -298,6 +300,16 @@ th .ar{color:var(--text-3);font-size:9px;margin-left:3px}
           </div>
           <div class="sub" id="s-month"><div id="slaMonth"></div></div>
           <div class="sub" id="s-dim"><div class="grid2"><div><h3>Per Brand</h3><div id="slaBrand"></div></div><div><h3>Per Ekspedisi</h3><div id="slaEksp"></div></div></div></div>
+          <div class="sub" id="s-backlog">
+            <div class="note" style="margin:0 0 8px">Backlog = request yang sudah dibuat tetapi belum Picked (tanggal Picked kosong, belum Shipped, bukan CANCEL/DOUBLE). Aging = hari kalender dari Request Date sampai hari ini.</div>
+            <div class="stages" id="blKpi" style="grid-template-columns:repeat(5,minmax(0,1fr))"></div>
+            <div class="grid2" style="margin-bottom:12px">
+              <div><h3>Aging Backlog (hari sejak request dibuat)</h3><div id="blHist"></div></div>
+              <div><h3>Aging Backlog per Brand</h3><div id="blBrand"></div></div>
+            </div>
+            <h3>Daftar Backlog</h3>
+            <div id="blTable"></div>
+          </div>
           <div class="sub" id="s-out">
             <div class="note" style="margin:0 0 6px">Request belum Picked / belum Shipped. Aging dihitung dari Request Date (atau tanggal Picked untuk yang menunggu kirim) sampai hari ini.</div>
             <div id="outTable"></div>
@@ -701,6 +713,38 @@ function renderSLA(rows){
 
   // outstanding
   const today=todayUTC();
+  // ---------- backlog: dibuat tapi belum picked ----------
+  const bl=rows.filter(r=>r.status!=='CANCEL'&&r.status!=='DOUBLE'&&r.picked==null&&r.shipped==null&&r.ship!=='Shipped')
+    .map(r=>({...r,aging:r.req!=null?Math.max(0,Math.round((today-r.req)/DAY)):null}));
+  const blA=bl.filter(r=>r.aging!=null).map(r=>r.aging), blOver=blA.filter(x=>x>T.proc).length, blPcs=bl.reduce((s,r)=>s+r.qty,0);
+  $('#blCount').textContent=fmt(bl.length);
+  $('#blKpi').innerHTML=[
+    ['Request backlog',fmt(bl.length),`${fmt(new Set(bl.map(r=>r.store)).size)} store`],
+    ['Pcs backlog',fmt(blPcs),`rata-rata ${fmt(bl.length?blPcs/bl.length:0)} pcs/request`],
+    ['Rata-rata aging',fmt1(avg(blA))+' hari',`median ${fmt1(median(blA))} hari`],
+    ['Aging tertua',blA.length?fmt(Math.max(...blA))+' hari':'–',(()=>{const o=bl.filter(r=>r.aging!=null).sort((a,b)=>b.aging-a.aging)[0];return o?esc(o.reqNo):'';})()],
+    [`Melewati target proses (> ${T.proc} hari)`,`<span class="pill ${blOver?'bad':'ok'}" style="font-size:16px;padding:0 8px">${fmt(blOver)}</span>`,`${fpct(pct(blOver,blA.length))} dari backlog`]
+  ].map(([l,v,n])=>`<div class="stage"><div class="ttl">${l}</div><div class="big">${v}</div><div class="row"><span>${n}</span></div></div>`).join('');
+  const BLB=[[0,0,'0'],[1,1,'1'],[2,2,'2'],[3,3,'3'],[4,7,'4–7'],[8,14,'8–14'],[15,30,'15–30'],[31,1e9,'>30']];
+  const blC=BLB.map(([lo,hi])=>bl.filter(r=>r.aging!=null&&r.aging>=lo&&r.aging<=hi));
+  const blMax=Math.max(1,...blC.map(a=>a.length));
+  $('#blHist').innerHTML=bl.length?`<div class="legend" style="margin-bottom:0"><span><i style="background:var(--s1)"></i>≤ ${T.proc} hari (target proses)</span><span><i style="background:var(--s2)"></i>> ${T.proc} hari</span></div>
+    <div class="vbars">${BLB.map((b,i)=>{const a=blC[i];return `<div class="vb ${b[0]>T.proc?'over':''}" data-tip="${esc(`<b>${b[2]} hari</b><br>${fmt(a.length)} request · ${fmt(a.reduce((s,r)=>s+r.qty,0))} pcs`)}"><span class="cnt">${a.length?fmt(a.length):''}</span><div class="c" style="height:${(a.length/blMax*100).toFixed(1)}%"></div></div>`;}).join('')}</div>
+    <div class="vlabels">${BLB.map(b=>`<span>${b[2]}</span>`).join('')}</div>`:'<div class="note">Tidak ada backlog 🎉</div>';
+  const BLG=[[0,2,'0–2'],[3,7,'3–7'],[8,14,'8–14'],[15,30,'15–30'],[31,1e9,'>30']];
+  const bm=new Map(); for(const r of bl){const k=lbl('brand',r.brand); let g=bm.get(k); if(!g){g={k,n:0,q:0,b:BLG.map(()=>0),old:null};bm.set(k,g);} g.n++; g.q+=r.qty; if(r.aging!=null){const i=BLG.findIndex(([lo,hi])=>r.aging>=lo&&r.aging<=hi); g.b[i]++; g.old=Math.max(g.old??0,r.aging);} }
+  table($('#blBrand'),'blBrand',[
+    {h:'Brand',v:g=>g.k},{h:'Request',num:1,v:g=>g.n,f:g=>fmt(g.n)},{h:'Pcs',num:1,v:g=>g.q,f:g=>fmt(g.q)},
+    ...BLG.map((b,i)=>({h:b[2]+' hr',num:1,v:g=>g.b[i],f:g=>g.b[i]?(b[0]>T.proc?`<b style="color:var(--crit-ink)">${fmt(g.b[i])}</b>`:fmt(g.b[i])):'<span style="color:var(--text-3)">–</span>'})),
+    {h:'Tertua',num:1,v:g=>g.old,f:g=>g.old!=null?fmt(g.old)+' hr':'–'}
+  ],[...bm.values()],{defSort:{c:1,d:-1},foot:['Total',fmt(bl.length),fmt(blPcs),...BLG.map((b,i)=>fmt(blC.length?bl.filter(r=>r.aging!=null&&r.aging>=b[0]&&r.aging<=b[1]).length:0)),blA.length?fmt(Math.max(...blA))+' hr':'–']});
+  table($('#blTable'),'blList',[
+    {h:'Request Number',v:r=>r.reqNo},{h:'Store',v:r=>r.store},{h:'Brand',v:r=>lbl('brand',r.brand)},{h:'Tipe',v:r=>r.type},{h:'Status',v:r=>r.status},
+    {h:'Request Date',v:r=>r.req??0,f:r=>dmy(r.req)},
+    {h:'Aging (hari)',num:1,v:r=>r.aging,f:r=>r.aging==null?'–':`<span class="pill ${r.aging>T.proc?'bad':'ok'}">${fmt(r.aging)}</span>`},
+    {h:'Pcs',num:1,v:r=>r.qty,f:r=>fmt(r.qty)},{h:'Ekspedisi',v:r=>r.eksp}
+  ],bl,{defSort:{c:6,d:-1}});
+
   const outU=rows.filter(r=>r.status!=='CANCEL'&&r.status!=='DOUBLE'&&r.shipped==null&&r.ship!=='Shipped')
     .map(r=>{const tahap=r.picked==null?'Belum Picked':'Belum Shipped'; const base=r.picked==null?r.req:r.picked;
       return {...r,tahap,aging:base!=null?Math.round((today-base)/DAY):null,agingReq:r.req!=null?Math.round((today-r.req)/DAY):null};});
@@ -754,7 +798,9 @@ function render(){
     const a=sv[k], ok=a.filter(x=>x<=Tg[k]).length, rt=pct(ok,a.length);
     return `<div class="stage" style="margin-bottom:6px" data-tip="${esc(`Median ${fmt1(median(a))} hari · P90 ${fmt1(pctl(a,.9))} hari<br>${fmt(a.length)} request dihitung`)}"><div class="row" style="margin:0"><span><b>${n}</b> · ${d}</span><span class="pill ${rt>=80?'ok':'bad'}">${fpct(rt)} ≤ ${Tg[k]} hari</span></div>
       <div class="row"><span>Rata-rata</span><b>${fmt1(avg(a))} hari</b></div>
-      <div class="meter"><i style="width:${isNaN(rt)?0:rt}%;background:var(--s1)"></i><i style="flex:1;background:var(--s2)"></i></div></div>`;}).join('');
+      <div class="meter"><i style="width:${isNaN(rt)?0:rt}%;background:var(--s1)"></i><i style="flex:1;background:var(--s2)"></i></div></div>`;}).join('')
+    + `<div class="row" style="font-size:12px;margin-top:4px;cursor:pointer" id="ovBl"><span>Backlog belum Picked</span><b>${$('#blCount').textContent} request</b></div>`;
+  $('#ovBl').onclick=()=>{go('sla');document.querySelector('#slaTabs [data-s="s-backlog"]').click();};
   $('#ctStore').textContent=fmt(new Set(rows.map(r=>r.store)).size);
   $('#ctBrand').textContent=fmt(new Set(rows.map(r=>r.brand)).size);
   $('#ctStatus').textContent=fmt(rows.filter(r=>r.ship!=='Shipped'&&r.status!=='CANCEL'&&r.status!=='DOUBLE').length);
