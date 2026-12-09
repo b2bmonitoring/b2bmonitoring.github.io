@@ -198,6 +198,7 @@ th .ar{color:var(--s1);font-size:9px;margin-left:3px}
 .fcell{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end}
 .fbar{display:inline-block;width:54px;height:6px;border-radius:99px;background:color-mix(in srgb,var(--s2) 22%,transparent);overflow:hidden}
 .fbar i{display:block;height:100%;background:linear-gradient(90deg,var(--s1),var(--s1-2));border-radius:99px}
+#outTable td:nth-child(5){max-width:220px;overflow:hidden;text-overflow:ellipsis}
 #fulStore td:nth-child(1){max-width:250px;overflow:hidden;text-overflow:ellipsis}
 #fulStore td:nth-child(2){max-width:170px;overflow:hidden;text-overflow:ellipsis}
 .tools-row{display:flex;gap:6px;align-items:center;margin-bottom:8px}
@@ -409,6 +410,11 @@ th .ar{color:var(--s1);font-size:9px;margin-left:3px}
           </div>
           <div class="sub" id="s-out">
             <div class="note" style="margin:0 0 6px">Request belum Picked / belum Shipped. Aging dihitung dari Request Date (atau tanggal Picked untuk yang menunggu kirim) sampai hari ini.</div>
+            <div class="tools-row" style="flex-wrap:wrap">
+              <div class="seg" id="outSeg"><button data-f="all" class="on">Semua <span class="tag" id="outNAll"></span></button><button data-f="pick">Belum Picked <span class="tag" id="outNPick"></span></button><button data-f="ship">Belum Shipped <span class="tag" id="outNShip"></span></button></div>
+              <input class="search" id="outSearch" placeholder="Cari request / store / brand…" style="flex:1;min-width:160px">
+              <button class="btn xbtn" id="outExport" title="Download daftar yang sedang tampil ke Excel (.xlsx)"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Export Excel</button>
+            </div>
             <div id="outTable"></div>
           </div>
           <div class="note" id="slaNote"></div>
@@ -703,9 +709,8 @@ function filtered(){
   });
 }
 document.querySelectorAll('.seg').forEach(seg=>seg.addEventListener('click',e=>{
-  const b=e.target.closest('button'); if(!b) return;
+  const b=e.target.closest('button'); const key=seg.dataset.key; if(!b||!key) return;
   seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
-  const key=seg.dataset.key;
   if(key==='storeBy') ui.storeBy=b.dataset.v; else ui.metric[key.split(':')[1]]=b.dataset.v;
   render();
 }));
@@ -1027,18 +1032,57 @@ function renderSLA(rows){
       return {...r,tahap,aging:base!=null?Math.max(0,wd(base,today)):null,agingReq:r.req!=null?Math.max(0,wd(r.req,today)):null};});
   $('#outCount').textContent=fmt(outU.length);
   $('#outCount').title=fmt(outU.length)+' request · '+fmt(outU.reduce((s,r)=>s+r.qty,0))+' pcs';
-  table($('#outTable'),'out',[
-    {h:'Request Number',v:r=>r.reqNo},{h:'Store',v:r=>r.store},{h:'Brand',v:r=>lbl('brand',r.brand)},{h:'Status',v:r=>r.status},
+  const outCols=[
+    {h:'Request Number',v:r=>r.reqNo},
     {h:'Tahap',v:r=>r.tahap,f:r=>`<span class="pill ${r.tahap==='Belum Picked'?'bad':'ok'}" style="${r.tahap==='Belum Shipped'?'color:var(--text-2);background:var(--surface-2)':''}">${r.tahap}</span>`},
-    {h:'Shipped Status',v:r=>r.ship},{h:'Request Date',v:r=>r.req??0,f:r=>dmy(r.req)},{h:'Picked',v:r=>r.picked??0,f:r=>dmy(r.picked)},
     {h:'Aging tahap (hari)',num:1,v:r=>r.aging,f:r=>fmt(r.aging)},{h:'Aging sejak request',num:1,v:r=>r.agingReq,f:r=>fmt(r.agingReq)},
-    {h:'Pcs',num:1,v:r=>r.qty,f:r=>fmt(r.qty)},{h:'Ekspedisi',v:r=>r.eksp}
-  ],outU,{defSort:{c:9,d:-1}});
+    {h:'Store',v:r=>r.store},{h:'Brand',v:r=>lbl('brand',r.brand)},{h:'Request Date',v:r=>r.req??0,f:r=>dmy(r.req)},{h:'Picked',v:r=>r.picked??0,f:r=>dmy(r.picked)},
+    {h:'Pcs',num:1,v:r=>r.qty,f:r=>fmt(r.qty)},{h:'Status',v:r=>r.status},{h:'Shipped Status',v:r=>r.ship},{h:'Ekspedisi',v:r=>r.eksp}
+  ];
+  const nPick=outU.filter(r=>r.tahap==='Belum Picked').length;
+  $('#outNAll').textContent=fmt(outU.length); $('#outNPick').textContent=fmt(nPick); $('#outNShip').textContent=fmt(outU.length-nPick);
+  const of=ui.outFlt||'all';
+  document.querySelectorAll('#outSeg button').forEach(b=>b.classList.toggle('on',b.dataset.f===of));
+  const outBase=of==='pick'?outU.filter(r=>r.tahap==='Belum Picked'):of==='ship'?outU.filter(r=>r.tahap==='Belum Shipped'):outU;
+  const drawOut=()=>{const q=norm($('#outSearch').value); const shown=q?outBase.filter(x=>norm(x.reqNo+' '+x.store+' '+lbl('brand',x.brand)+' '+x.eksp).includes(q)):outBase;
+    const box=$('#outTable'); box._shown=shown; box._cols=outCols; box._flt=of; table(box,'out',outCols,shown,{defSort:{c:3,d:-1}});};
+  $('#outSearch').oninput=drawOut;
+  drawOut();
 
   const noDate=rows.filter(r=>r.status!=='CANCEL'&&r.status!=='DOUBLE'&&r.ship==='Shipped'&&(r.picked==null||r.shipped==null)).length;
   $('#slaNote').innerHTML=`Catatan data: ${fmt(anom.length)} request dikeluarkan dari SLA karena urutan tanggal tidak wajar (mis. Picked lebih awal dari Request Date)${anom.length?` — contoh: ${anom.slice(0,5).map(r=>esc(r.reqNo)).join(', ')}`:''}. ${fmt(noDate)} request berstatus Shipped tetapi tanggal Picked/Shipped kosong, sehingga tidak masuk perhitungan tahap tersebut.`;
 }
 
+$('#outSeg').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; ui.outFlt=b.dataset.f; render();});
+$('#outExport').addEventListener('click',async()=>{
+  const btn=$('#outExport'), box=$('#outTable'), old=btn.innerHTML; btn.disabled=true; btn.innerHTML='Menyiapkan…';
+  try{
+    await loadXLSX();
+    const FL={all:'Semua',pick:'Belum Picked',ship:'Belum Shipped'};
+    let list=(box._shown||[]).slice(); const sc=ui.sort.out||{c:3,d:-1}, col=(box._cols||[])[sc.c];
+    if(col) list.sort((a,b)=>{const x=col.v(a),y=col.v(b); return (typeof x==='number'||typeof y==='number')?((x??-Infinity)-(y??-Infinity))*sc.d:String(x).localeCompare(String(y))*sc.d;});
+    const head=['No','Request Number','Tahap','Aging Tahap (hari kerja)','Aging sejak Request (hari kerja)','Store','Brand','Kode Lokasi','Lokasi','Tipe Request','Request Status','Shipped Status','Request Date','Picked','Qty Request','Confirm Qty','Total Coly','Ekspedisi','Transfer #'];
+    const rows=list.map((r,i)=>[i+1,r.reqNo,r.tahap,r.aging,r.agingReq,r.store,lbl('brand',r.brand),r.loc,nameOf('loc',r.loc)||r.loc,lbl('type',r.type),r.status,r.ship,xd(r.req),xd(r.picked),r.qty,r.confirm,r.coly,r.eksp,r.trfo]);
+    const ws=XLSX.utils.aoa_to_sheet([head,...rows],{cellDates:true,dateNF:'dd/mm/yyyy'});
+    ws['!cols']=[6,30,14,12,14,34,22,11,26,14,14,15,13,13,12,12,11,18,20].map(w=>({wch:w}));
+    ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:head.length-1}})};
+    ws['!freeze']={xSplit:0,ySplit:1};
+    const filt=Object.entries({Bulan:F.month&&ymLabel(F.month),Brand:F.brand&&lbl('brand',F.brand),Tipe:F.type&&lbl('type',F.type),Status:F.status,Ekspedisi:F.eksp,'Request dari':F.from,'Request sampai':F.to}).filter(([,v])=>v).map(([k,v])=>k+': '+v).join('; ')||'Tidak ada';
+    const nP=list.filter(r=>r.tahap==='Belum Picked').length;
+    const info=XLSX.utils.aoa_to_sheet([
+      ['Dashboard TRFO Monitoring – Warehouse Malatek'],[],
+      ['Laporan','SLA – Outstanding (belum Picked / belum Shipped)'],['Kategori',FL[box._flt||'all']],['Pencarian',$('#outSearch').value||'-'],['Filter dashboard',filt],
+      ['Perhitungan','Aging = hari kerja (tanpa Minggu & libur nasional) sampai hari ini; Belum Picked dihitung dari Request Date, Belum Shipped dari tanggal Picked; CANCEL/DOUBLE dikecualikan'],
+      ['Jumlah request',list.length],['Belum Picked (dalam file)',nP],['Belum Shipped (dalam file)',list.length-nP],['Total pcs',list.reduce((s,r)=>s+r.qty,0)],
+      ['Sumber data',META.source+(META.updated?' · sheet update '+META.updated:'')],['Diekspor',new Date().toLocaleString('id-ID')]
+    ]);
+    info['!cols']=[{wch:26},{wch:90}];
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Outstanding'); XLSX.utils.book_append_sheet(wb,info,'Info');
+    const d=new Date(), ds=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+    XLSX.writeFile(wb,`SLA_Outstanding_${FL[box._flt||'all'].replace(/ /g,'-')}_${ds}.xlsx`,{compression:true});
+  }catch(e){ alert('Export gagal: '+e.message); }
+  finally{ btn.disabled=false; btn.innerHTML=old; }
+});
 /* ---------- detail SLA per bulan ---------- */
 const ST_NAME={proc:['Proses','Request → Picked','req','picked'],ship:['Shipping','Picked → Shipped','picked','shipped'],tot:['Total','Request → Shipped','req','shipped']};
 function renderMonthDetail(rows,T){
