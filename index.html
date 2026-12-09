@@ -245,6 +245,9 @@ const MAP_FALLBACK = {
   type:{NPD:'NPD',RPT:'REPEAT',GRO:'GO',SFO:'SO',SO:'SO',EVN:'EVENT'}
 };
 let NAMES = MAP_FALLBACK, NAMES_SRC = 'cadangan';
+/* Nama yang ditetapkan di dashboard (menimpa Sheet2) */
+const NAME_OVERRIDE = { loc:{PIM:'PONDOK INDAH MALL', BXC:'BINTARO XCHANGE MALL'} };
+const nameOf = (kind,code) => (NAME_OVERRIDE[kind]&&NAME_OVERRIDE[kind][code]) || (NAMES[kind]&&NAMES[kind][code]) || '';
 function toNames(rows){
   const hi=rows.findIndex(r=>r.some(c=>norm(c)==='brand') && r.some(c=>norm(c)==='s.b'));
   if(hi<0) throw new Error('Header Sheet2 tidak ditemukan');
@@ -265,13 +268,13 @@ function toNames(rows){
 }
 /* label lengkap: "NAMA (KODE)" */
 function lbl(kind,code){
-  const n=NAMES[kind]&&NAMES[kind][code];
+  const n=nameOf(kind,code);
   return (n && n!==code) ? `${n} (${code})` : code;
 }
 /* label untuk filter: tandai kode yang belum terdaftar di Sheet2 */
 function lblF(kind,code){
   if(/^\(/.test(code)) return code;
-  return (NAMES[kind]&&NAMES[kind][code]) ? lbl(kind,code) : `${code} — belum ada di Sheet2`;
+  return nameOf(kind,code) ? lbl(kind,code) : `${code} — belum ada di Sheet2`;
 }
 document.getElementById('srcLink').href = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${SHEET_GID}`;
 
