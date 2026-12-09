@@ -8,220 +8,305 @@
 <style>
 :root{
   color-scheme: light;
-  --bg:#f5f6f8; --surface:#ffffff; --surface-2:#f0f2f5; --border:#e3e6ea;
+  --bg:#f4f5f7; --surface:#ffffff; --surface-2:#f0f2f5; --border:#e3e6ea;
   --text:#191919; --text-2:#5f6368; --text-3:#8a8f96;
-  --s1:#257de0; --s1-soft:#cce3fd; --s2:#f47230;
-  --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d;
-  --good-ink:#006c10; --crit-ink:#b42324;
-  --shadow:0 1px 2px rgba(0,0,0,.05);
+  --s1:#257de0; --s1-soft:#e3effd; --s2:#f47230;
+  --good:#0aac23; --crit:#dc3c3d; --good-ink:#006c10; --crit-ink:#b42324;
+  --nav-w:196px;
 }
 @media (prefers-color-scheme: dark){
   :root:where(:not([data-theme="light"])){
     color-scheme: dark;
     --bg:#111214; --surface:#191919; --surface-2:#222326; --border:#2e3034;
     --text:#efefef; --text-2:#a7abb1; --text-3:#7d8187;
-    --s1:#338ced; --s1-soft:#1b3a60; --s2:#e76624;
-    --good-ink:#3ccf55; --crit-ink:#f07778; --shadow:none;
+    --s1:#338ced; --s1-soft:#1b2c42; --s2:#e76624; --good-ink:#3ccf55; --crit-ink:#f07778;
   }
 }
 :root[data-theme="dark"]{
   color-scheme: dark;
   --bg:#111214; --surface:#191919; --surface-2:#222326; --border:#2e3034;
   --text:#efefef; --text-2:#a7abb1; --text-3:#7d8187;
-  --s1:#338ced; --s1-soft:#1b3a60; --s2:#e76624;
-  --good-ink:#3ccf55; --crit-ink:#f07778; --shadow:none;
+  --s1:#338ced; --s1-soft:#1b2c42; --s2:#e76624; --good-ink:#3ccf55; --crit-ink:#f07778;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);
-  font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
-.wrap{max-width:1320px;margin:0 auto;padding:20px 20px 60px}
-header.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
-h1{font-size:20px;margin:0;font-weight:650;letter-spacing:-.01em}
-.sub{color:var(--text-2);font-size:12.5px;margin-top:3px}
-.sub b{color:var(--text);font-weight:600}
-.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-button,.btn,select,input{font:inherit;color:inherit}
-button,.btn{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 12px;cursor:pointer;box-shadow:var(--shadow)}
-button:hover,.btn:hover{border-color:var(--text-3)}
-button.primary{background:var(--s1);border-color:var(--s1);color:#fff}
+  font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+button,select,input{font:inherit;color:inherit}
+.hidden{display:none!important}
+
+/* ---------- shell ---------- */
+.shell{display:grid;grid-template-columns:var(--nav-w) minmax(0,1fr);min-height:100vh}
+aside.nav{position:sticky;top:0;height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:14px 10px;gap:2px}
+.brandmark{font-weight:700;font-size:13.5px;line-height:1.25;padding:2px 8px 12px;border-bottom:1px solid var(--border);margin-bottom:8px}
+.brandmark small{display:block;font-weight:500;color:var(--text-2);font-size:11.5px;margin-top:2px}
+.nav a{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:7px;color:var(--text-2);text-decoration:none;font-weight:500;cursor:pointer}
+.nav a .ic{width:18px;text-align:center;font-size:13px;opacity:.85}
+.nav a .ct{margin-left:auto;font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.nav a:hover{background:var(--surface-2);color:var(--text)}
+.nav a.on{background:var(--s1-soft);color:var(--s1);font-weight:650}
+.nav a.on .ct{color:var(--s1)}
+.nav .foot{margin-top:auto;display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px solid var(--border)}
+.nav .foot .btn{justify-content:center}
+
+main{min-width:0;padding:12px 16px 40px}
+.topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.topbar h1{font-size:15px;margin:0;font-weight:650}
+.meta{color:var(--text-2);font-size:11.5px}
+.meta b{color:var(--text);font-weight:600}
+.topbar .sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:5px 10px;cursor:pointer;font-size:12.5px;white-space:nowrap;text-decoration:none;color:inherit}
+.btn:hover{border-color:var(--text-3)}
+.btn.primary{background:var(--s1);border-color:var(--s1);color:#fff}
 .btn input{display:none}
-.filters{position:sticky;top:0;z-index:20;background:var(--bg);padding:10px 0 12px;border-bottom:1px solid var(--border);margin-bottom:16px;
-  display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
-.f{display:flex;flex-direction:column;gap:3px;min-width:120px}
-.f label{font-size:11.5px;color:var(--text-2);font-weight:500}
-.f select,.f input{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-height:34px}
-.f input[type=number]{width:70px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
-.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow)}
-.kpi .l{font-size:12px;color:var(--text-2)}
-.kpi .v{font-size:24px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.kpi .n{font-size:12px;color:var(--text-3);margin-top:2px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:var(--shadow);min-width:0}
-.card.full{grid-column:1/-1}
-.card h2{font-size:15px;margin:0;font-weight:620}
-.card .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.card .desc{font-size:12px;color:var(--text-2);margin-top:2px}
-.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
-.seg button{border:0;border-radius:0;box-shadow:none;padding:5px 10px;font-size:12.5px;background:var(--surface)}
+.btn:disabled{opacity:.6;cursor:wait}
+
+/* filters */
+.filters{position:sticky;top:0;z-index:20;background:var(--bg);padding:6px 0 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-bottom:1px solid var(--border);margin-bottom:10px}
+.filters select,.filters input{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:4px 6px;height:30px;font-size:12.5px;max-width:150px}
+.filters input[type=date]{width:122px;max-width:none}
+.filters .lbl{font-size:11.5px;color:var(--text-2)}
+.filters .sep{width:1px;height:20px;background:var(--border);margin:0 2px}
+.filters select.set{border-color:var(--s1);background:var(--s1-soft)}
+#fToggle{display:none}
+
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:8px 11px}
+.kpi .l{font-size:11px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em;line-height:1.3}
+.kpi .n{font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* views & cards */
+.view{display:none}
+.view.on{display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;min-width:0}
+.card+.card{margin-top:10px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.hd h2{font-size:13.5px;margin:0;font-weight:650}
+.hd .desc{font-size:11.5px;color:var(--text-2);margin-top:1px}
+.hd .tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.split{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:14px;align-items:start}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid2>.card+.card{margin-top:0}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:7px;overflow:hidden}
+.seg button{border:0;padding:3px 9px;font-size:12px;background:var(--surface);cursor:pointer}
 .seg button+button{border-left:1px solid var(--border)}
 .seg button.on{background:var(--s1);color:#fff}
+.tag{font-size:10.5px;padding:1px 5px;border-radius:4px;background:var(--surface-2);color:var(--text-2)}
+.more{font-size:11.5px;color:var(--s1);cursor:pointer;background:none;border:0;padding:0}
+.more:hover{text-decoration:underline}
+
 /* horizontal bars */
-.hbars{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
-.hb{display:grid;grid-template-columns:minmax(90px,190px) minmax(0,1fr) 86px;gap:8px;align-items:center;font-size:12.5px;cursor:default}
-.hb .k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
-.hb .t{height:16px;position:relative}
-.hb .b{height:100%;background:var(--s1);border-radius:0 4px 4px 0;min-width:2px}
+.hbars{display:flex;flex-direction:column;gap:3px}
+.hb{display:grid;grid-template-columns:minmax(80px,170px) minmax(0,1fr) 64px;gap:7px;align-items:center;font-size:12px;cursor:default}
+.hb .k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb .t{height:13px}
+.hb .b{height:100%;background:var(--s1);border-radius:0 3px 3px 0;min-width:2px}
 .hb .val{text-align:right;font-variant-numeric:tabular-nums;color:var(--text-2)}
 .hb:hover .b{filter:brightness(1.12)}
 .hb:hover .k{font-weight:600}
+.note{font-size:11px;color:var(--text-3);margin-top:6px}
+
 /* tables */
-.tw{max-height:360px;overflow:auto;border:1px solid var(--border);border-radius:8px}
-table{border-collapse:collapse;width:100%;font-size:12.5px}
-th,td{padding:6px 9px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
-th{position:sticky;top:0;background:var(--surface-2);font-weight:600;color:var(--text-2);cursor:pointer;user-select:none;z-index:1}
+.tw{max-height:430px;overflow:auto;border:1px solid var(--border);border-radius:7px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{padding:4px 8px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+th{position:sticky;top:0;background:var(--surface-2);font-weight:600;color:var(--text-2);cursor:pointer;user-select:none;z-index:1;font-size:11.5px}
 th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
 tbody tr:hover td{background:var(--surface-2)}
 tfoot td{font-weight:650;background:var(--surface-2);position:sticky;bottom:0}
-th .ar{color:var(--text-3);font-size:10px;margin-left:3px}
-.search{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 9px;min-width:200px}
+th .ar{color:var(--text-3);font-size:9px;margin-left:3px}
+.split td:first-child{max-width:230px;overflow:hidden;text-overflow:ellipsis}
+.search{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:4px 8px;height:28px;width:200px;font-size:12px}
+
 /* SLA */
-.stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
-.stage{border:1px solid var(--border);border-radius:10px;padding:14px;background:var(--surface)}
-.stage .ttl{font-size:12.5px;color:var(--text-2);font-weight:550}
-.stage .big{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums;margin:2px 0}
-.stage .big small{font-size:13px;color:var(--text-2);font-weight:500}
-.stage .row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-2);margin-top:3px}
+.subtabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin:-2px 0 10px;flex-wrap:wrap}
+.subtabs button{background:none;border:0;border-bottom:2px solid transparent;padding:5px 10px;cursor:pointer;color:var(--text-2);font-weight:550;font-size:12.5px}
+.subtabs button.on{color:var(--s1);border-bottom-color:var(--s1)}
+.sub{display:none}.sub.on{display:block}
+.targets{display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--text-2)}
+.targets input{width:46px;height:26px;padding:2px 5px;border:1px solid var(--border);border-radius:6px;background:var(--surface)}
+.stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stage{border:1px solid var(--border);border-radius:9px;padding:9px 11px}
+.stage .ttl{font-size:11.5px;color:var(--text-2);font-weight:550}
+.stage .big{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
+.stage .big small{font-size:11.5px;color:var(--text-2);font-weight:500}
+.stage .row{display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-2);margin-top:2px}
 .stage .row b{color:var(--text);font-variant-numeric:tabular-nums;font-weight:600}
-.meter{height:8px;background:var(--surface-2);border-radius:4px;overflow:hidden;margin-top:8px;display:flex;gap:2px}
+.meter{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden;margin-top:6px;display:flex;gap:2px}
 .meter i{display:block;height:100%}
-.pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:1px 7px;border-radius:99px;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:3px;font-size:11px;padding:0 6px;border-radius:99px;font-weight:600}
 .pill.ok{color:var(--good-ink);background:color-mix(in srgb,var(--good) 14%,transparent)}
 .pill.bad{color:var(--crit-ink);background:color-mix(in srgb,var(--crit) 14%,transparent)}
-.hist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px}
-.hist h3,.sec h3{font-size:13px;margin:0 0 8px;font-weight:600}
-.vbars{display:flex;align-items:flex-end;gap:4px;height:140px;border-bottom:1px solid var(--border);padding-top:16px}
-.vb{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative;cursor:default}
-.vb .c{width:100%;max-width:34px;border-radius:4px 4px 0 0;background:var(--s1);min-height:1px}
+.hist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.hist h3,.card h3{font-size:12px;margin:0 0 6px;font-weight:600}
+.vbars{display:flex;align-items:flex-end;gap:3px;height:110px;border-bottom:1px solid var(--border);padding-top:14px}
+.vb{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;cursor:default}
+.vb .c{width:100%;max-width:28px;border-radius:3px 3px 0 0;background:var(--s1);min-height:1px}
 .vb.over .c{background:var(--s2)}
-.vb .cnt{font-size:10.5px;color:var(--text-2);margin-bottom:2px;font-variant-numeric:tabular-nums}
-.vlabels{display:flex;gap:4px;margin-top:4px}
-.vlabels span{flex:1;text-align:center;font-size:10.5px;color:var(--text-3)}
-.legend{display:flex;gap:14px;font-size:12px;color:var(--text-2);margin:2px 0 10px;flex-wrap:wrap}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.two.store2{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
-.sec{margin-top:16px}
-.note{font-size:12px;color:var(--text-2);margin-top:8px}
-.tag{font-size:11px;padding:1px 6px;border-radius:5px;background:var(--surface-2);color:var(--text-2)}
-#tip{position:fixed;pointer-events:none;z-index:99;background:var(--text);color:var(--surface);padding:6px 9px;border-radius:7px;font-size:12px;line-height:1.4;max-width:300px;opacity:0;transition:opacity .08s;box-shadow:0 4px 14px rgba(0,0,0,.18)}
-#tip b{font-weight:650}
+.vb .cnt{font-size:10px;color:var(--text-2);margin-bottom:1px;font-variant-numeric:tabular-nums}
+.vlabels{display:flex;gap:3px;margin-top:3px}
+.vlabels span{flex:1;text-align:center;font-size:10px;color:var(--text-3)}
+.legend{display:flex;gap:12px;font-size:11.5px;color:var(--text-2);margin:0 0 8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+
+#tip{position:fixed;pointer-events:none;z-index:99;background:var(--text);color:var(--surface);padding:5px 8px;border-radius:6px;font-size:11.5px;line-height:1.4;max-width:300px;opacity:0;transition:opacity .08s;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 #status{padding:40px;text-align:center;color:var(--text-2)}
 #status.err{color:var(--crit-ink)}
-.hidden{display:none!important}
-@media (max-width:900px){
-  .grid,.two,.two.store2,.stages,.hist{grid-template-columns:minmax(0,1fr)}
-  .hb{grid-template-columns:minmax(80px,130px) minmax(0,1fr) 70px}
+
+/* responsive */
+@media (max-width:1100px){
+  .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .split{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  aside.nav{position:sticky;top:0;z-index:30;height:auto;flex-direction:row;overflow-x:auto;padding:6px;border-right:0;border-bottom:1px solid var(--border);gap:4px}
+  .brandmark,.nav .foot,.nav a .ct{display:none}
+  .nav a{flex:0 0 auto;padding:6px 10px}
+  main{padding:8px 10px 30px}
   .filters{position:static}
+  #fToggle{display:inline-flex}
+  .filters.collapsed .fi{display:none}
+  .grid2,.stages,.hist{grid-template-columns:minmax(0,1fr)}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hb{grid-template-columns:minmax(70px,120px) minmax(0,1fr) 56px}
+  .search{width:100%}
 }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div>
-      <h1>Dashboard TRFO Monitoring – Warehouse Malatek</h1>
-      <div class="sub" id="meta">Memuat data…</div>
-    </div>
-    <div class="actions">
-      <button class="primary" id="btnRefresh" title="Ambil ulang data terbaru dari Google Sheet">↻ Refresh data</button>
+<div class="shell">
+  <aside class="nav" id="nav">
+    <div class="brandmark">TRFO Monitoring<small>Warehouse Malatek</small></div>
+    <a data-v="ringkasan" class="on"><span class="ic">◧</span>Ringkasan</a>
+    <a data-v="store"><span class="ic">⌂</span>Store<span class="ct" id="ctStore"></span></a>
+    <a data-v="brand"><span class="ic">◆</span>Brand<span class="ct" id="ctBrand"></span></a>
+    <a data-v="status"><span class="ic">◉</span>Status<span class="ct" id="ctStatus"></span></a>
+    <a data-v="eksp"><span class="ic">➜</span>Ekspedisi<span class="ct" id="ctEksp"></span></a>
+    <a data-v="sla"><span class="ic">◷</span>SLA<span class="ct" id="ctSla"></span></a>
+    <div class="foot">
       <label class="btn" title="Pakai file CSV/XLSX hasil download sheet jika Google Sheet tidak bisa diakses">⤓ Upload file<input type="file" id="file" accept=".csv,.xlsx,.xls"></label>
-      <a class="btn" id="srcLink" target="_blank" rel="noopener" style="text-decoration:none">Buka Sheet ↗</a>
-      <button id="btnTheme" title="Ganti tema terang/gelap">◐ Tema</button>
+      <a class="btn" id="srcLink" target="_blank" rel="noopener">Buka Sheet ↗</a>
+      <button class="btn" id="btnTheme" title="Ganti tema terang/gelap">◐ Tema</button>
     </div>
-  </header>
+  </aside>
 
-  <div id="status">Mengambil data dari Google Sheet…</div>
-
-  <div id="app" class="hidden">
-    <div class="filters">
-      <div class="f"><label>Request dari</label><input type="date" id="fFrom"></div>
-      <div class="f"><label>Request sampai</label><input type="date" id="fTo"></div>
-      <div class="f"><label>Bulan</label><select id="fMonth"></select></div>
-      <div class="f"><label>Brand</label><select id="fBrand"></select></div>
-      <div class="f"><label>Store / Lokasi</label><select id="fLoc"></select></div>
-      <div class="f"><label>Tipe Request</label><select id="fType"></select></div>
-      <div class="f"><label>Request Status</label><select id="fStatus"></select></div>
-      <div class="f"><label>Ekspedisi</label><select id="fEksp"></select></div>
-      <div class="f"><label>&nbsp;</label><button id="btnReset">Reset filter</button></div>
+  <main>
+    <div class="topbar">
+      <h1 id="viewTitle">Ringkasan</h1>
+      <span class="meta" id="meta">Memuat data…</span>
+      <span class="sp"></span>
+      <button class="btn primary" id="btnRefresh" title="Ambil ulang data terbaru dari Google Sheet">↻ Refresh</button>
     </div>
 
-    <section class="kpis" id="kpis"></section>
+    <div id="status">Mengambil data dari Google Sheet…</div>
 
-    <div class="grid">
-      <div class="card full" id="cStore">
-        <div class="hd">
-          <div><h2>1. Request per Store</h2><div class="desc">Jumlah request & pcs per store. Grafik menampilkan 15 teratas; tabel memuat semua.</div></div>
-          <div class="actions">
-            <div class="seg" data-key="storeBy"><button data-v="name" class="on">Nama Store</button><button data-v="loc">Lokasi</button></div>
-            <div class="seg" data-key="metric:store"><button data-v="req" class="on">Request</button><button data-v="pcs">Pcs</button></div>
+    <div id="app" class="hidden">
+      <div class="filters collapsed" id="filters">
+        <button class="btn" id="fToggle">☰ Filter <span id="fCount"></span></button>
+                <input class="fi" type="date" id="fFrom" title="Request Date dari"><span class="fi lbl">–</span><input class="fi" type="date" id="fTo" title="Request sampai">
+        <select class="fi" id="fMonth" title="Bulan"></select>
+        <span class="fi sep"></span>
+        <select class="fi" id="fBrand" title="Brand"></select>
+        <select class="fi" id="fType" title="Tipe"></select>
+        <select class="fi" id="fStatus" title="Status"></select>
+        <select class="fi" id="fEksp" title="Ekspedisi"></select>
+        <button class="fi btn" id="btnReset">Reset</button>
+      </div>
+
+      <section class="kpis" id="kpis"></section>
+
+      <!-- RINGKASAN -->
+      <section class="view on" id="v-ringkasan">
+        <div class="grid2">
+          <div class="card"><div class="hd"><h2>Top Store</h2><button class="more" data-go="store">Lihat semua →</button></div><div id="ovStore"></div></div>
+          <div class="card"><div class="hd"><h2>Brand</h2><button class="more" data-go="brand">Detail →</button></div><div id="ovBrand"></div></div>
+          <div class="card"><div class="hd"><h2>Request Status</h2><button class="more" data-go="status">Detail →</button></div><div id="ovStatus"></div></div>
+          <div class="card"><div class="hd"><h2>Shipped Status</h2><button class="more" data-go="status">Detail →</button></div><div id="ovShip"></div></div>
+          <div class="card"><div class="hd"><h2>Ekspedisi</h2><button class="more" data-go="eksp">Detail →</button></div><div id="ovEksp"></div></div>
+          <div class="card"><div class="hd"><h2>SLA</h2><button class="more" data-go="sla">Detail →</button></div><div id="ovSla"></div></div>
+        </div>
+        <div class="note">Grafik ringkasan dalam jumlah request. Buka menu di kiri untuk tabel lengkap & tampilan pcs.</div>
+      </section>
+
+      <!-- STORE -->
+      <section class="view" id="v-store">
+        <div class="card" id="cStore">
+          <div class="hd">
+            <div><h2>Request per Store</h2><div class="desc">Grafik 15 teratas · tabel memuat semua (klik judul kolom untuk urutkan)</div></div>
+            <div class="tools">
+              <div class="seg" data-key="storeBy"><button data-v="name" class="on">Nama Store</button><button data-v="loc">Lokasi</button></div>
+              <div class="seg" data-key="metric:store"><button data-v="req" class="on">Request</button><button data-v="pcs">Pcs</button></div>
+              <input class="search" id="storeSearch" placeholder="Cari store / lokasi…">
+            </div>
           </div>
+          <div class="split"><div class="body-chart"></div><div class="body-table"></div></div>
         </div>
-        <div class="two store2">
-          <div class="body-chart"></div>
-          <div><input class="search" id="storeSearch" placeholder="Cari store / lokasi…" style="margin-bottom:8px;width:100%"><div class="body-table"></div></div>
+      </section>
+
+      <!-- BRAND -->
+      <section class="view" id="v-brand">
+        <div class="card" id="cBrand">
+          <div class="hd"><div><h2>Request per Brand</h2><div class="desc">Jumlah request & pcs per brand</div></div>
+            <div class="seg" data-key="metric:brand"><button data-v="req" class="on">Request</button><button data-v="pcs">Pcs</button></div></div>
+          <div class="split"><div class="body-chart"></div><div class="body-table"></div></div>
         </div>
-      </div>
+      </section>
 
-      <div class="card" id="cBrand">
-        <div class="hd"><div><h2>2. Request per Brand</h2><div class="desc">Jumlah request & pcs per brand.</div></div>
-          <div class="seg" data-key="metric:brand"><button data-v="req" class="on">Request</button><button data-v="pcs">Pcs</button></div></div>
-        <div class="body-chart"></div><div class="body-table"></div>
-      </div>
+      <!-- STATUS -->
+      <section class="view" id="v-status">
+        <div class="card" id="cStatus">
+          <div class="hd"><div><h2>Request Status</h2><div class="desc">Kolom <span class="tag">Request Status</span></div></div>
+            <div class="seg" data-key="metric:status"><button data-v="req" class="on">Request</button><button data-v="pcs">Pcs</button></div></div>
+          <div class="split"><div class="body-chart"></div><div class="body-table"></div></div>
+        </div>
+        <div class="card" id="cShip">
+          <div class="hd"><div><h2>Shipped Status</h2><div class="desc">Kolom <span class="tag">Shipped Status</span></div></div>
+            <div class="seg" data-key="metric:ship"><button data-v="req" class="on">Request</button><button data-v="pcs">Pcs</button></div></div>
+          <div class="split"><div class="body-chart"></div><div class="body-table"></div></div>
+        </div>
+      </section>
 
-      <div class="card" id="cStatus">
-        <div class="hd"><div><h2>3. Request per Status</h2><div class="desc">Berdasarkan kolom <span class="tag">Request Status</span>.</div></div>
-          <div class="seg" data-key="metric:status"><button data-v="req" class="on">Request</button><button data-v="pcs">Pcs</button></div></div>
-        <div class="body-chart"></div><div class="body-table"></div>
-      </div>
+      <!-- EKSPEDISI -->
+      <section class="view" id="v-eksp">
+        <div class="card" id="cEksp">
+          <div class="hd"><div><h2>Request per Ekspedisi</h2><div class="desc">Nama disatukan tanpa beda huruf besar/kecil (Lalamove = LALAMOVE)</div></div>
+            <div class="seg" data-key="metric:eksp"><button data-v="req" class="on">Request</button><button data-v="pcs">Pcs</button></div></div>
+          <div class="split"><div class="body-chart"></div><div class="body-table"></div></div>
+        </div>
+      </section>
 
-      <div class="card" id="cShip">
-        <div class="hd"><div><h2>4. Request per Shipped Status</h2><div class="desc">Berdasarkan kolom <span class="tag">Shipped Status</span>.</div></div>
-          <div class="seg" data-key="metric:ship"><button data-v="req" class="on">Request</button><button data-v="pcs">Pcs</button></div></div>
-        <div class="body-chart"></div><div class="body-table"></div>
-      </div>
-
-      <div class="card" id="cEksp">
-        <div class="hd"><div><h2>5. Request per Ekspedisi</h2><div class="desc">Nama ekspedisi disatukan tanpa beda huruf besar/kecil (mis. Lalamove = LALAMOVE).</div></div>
-          <div class="seg" data-key="metric:eksp"><button data-v="req" class="on">Request</button><button data-v="pcs">Pcs</button></div></div>
-        <div class="body-chart"></div><div class="body-table"></div>
-      </div>
-
-      <div class="card full" id="cSla">
-        <div class="hd">
-          <div><h2>6. SLA: Request → Picked → Shipped</h2>
-            <div class="desc">Selisih hari kalender antar tanggal: <b>Proses</b> = Request Date → Picked, <b>Shipping</b> = Picked → Shipped, <b>Total</b> = Request Date → Shipped. Request berstatus CANCEL / DOUBLE tidak dihitung.</div></div>
-          <div class="actions">
-            <div class="f" style="min-width:auto"><label>Target Proses (hari)</label><input type="number" min="0" id="tProc" value="2"></div>
-            <div class="f" style="min-width:auto"><label>Target Shipping (hari)</label><input type="number" min="0" id="tShip" value="2"></div>
-            <div class="f" style="min-width:auto"><label>Target Total (hari)</label><input type="number" min="0" id="tTot" value="4"></div>
+      <!-- SLA -->
+      <section class="view" id="v-sla">
+        <div class="card" id="cSla">
+          <div class="hd">
+            <div><h2>SLA Request → Picked → Shipped</h2>
+              <div class="desc">Hari kalender · Proses = Request→Picked · Shipping = Picked→Shipped · Total = Request→Shipped · CANCEL/DOUBLE tidak dihitung</div></div>
+            <div class="targets">Target (hari): Proses <input type="number" min="0" id="tProc" value="2"> Shipping <input type="number" min="0" id="tShip" value="2"> Total <input type="number" min="0" id="tTot" value="4"></div>
           </div>
+          <div class="subtabs" id="slaTabs">
+            <button data-s="s-sum" class="on">Ringkasan</button>
+            <button data-s="s-month">Per Bulan</button>
+            <button data-s="s-dim">Per Brand & Ekspedisi</button>
+            <button data-s="s-out">Outstanding <span id="outCount" class="tag"></span></button>
+          </div>
+          <div class="sub on" id="s-sum">
+            <div class="stages" id="stages"></div>
+            <div class="legend"><span><i style="background:var(--s1)"></i>Sesuai target (≤ target)</span><span><i style="background:var(--s2)"></i>Melewati target</span></div>
+            <div class="hist" id="hist"></div>
+          </div>
+          <div class="sub" id="s-month"><div id="slaMonth"></div></div>
+          <div class="sub" id="s-dim"><div class="grid2"><div><h3>Per Brand</h3><div id="slaBrand"></div></div><div><h3>Per Ekspedisi</h3><div id="slaEksp"></div></div></div></div>
+          <div class="sub" id="s-out">
+            <div class="note" style="margin:0 0 6px">Request belum Picked / belum Shipped. Aging dihitung dari Request Date (atau tanggal Picked untuk yang menunggu kirim) sampai hari ini.</div>
+            <div id="outTable"></div>
+          </div>
+          <div class="note" id="slaNote"></div>
         </div>
-        <div class="stages" id="stages"></div>
-        <div class="legend"><span><i style="background:var(--s1)"></i>Sesuai target (≤ target)</span><span><i style="background:var(--s2)"></i>Melewati target</span></div>
-        <div class="hist" id="hist"></div>
-        <div class="sec"><h3>SLA per Bulan (bulan Request Date)</h3><div id="slaMonth"></div></div>
-        <div class="two sec">
-          <div><h3>SLA per Brand</h3><div id="slaBrand"></div></div>
-          <div><h3>SLA per Ekspedisi</h3><div id="slaEksp"></div></div>
-        </div>
-        <div class="sec"><h3>Outstanding – belum Picked / belum Shipped <span class="tag" id="outCount"></span></h3>
-          <div class="desc" style="font-size:12px;color:var(--text-2);margin-bottom:6px">Aging dihitung dari Request Date (atau tanggal Picked untuk yang menunggu kirim) sampai hari ini.</div>
-          <div id="outTable"></div></div>
-        <div class="note" id="slaNote"></div>
-      </div>
+      </section>
     </div>
-  </div>
+  </main>
 </div>
 <div id="tip"></div>
 
@@ -399,13 +484,13 @@ function setData(res){
   buildFilters(); render();
 }
 async function refresh(){
-  const b=$('#btnRefresh'); b.disabled=true; b.textContent='↻ Memuat…';
+  const b=$('#btnRefresh'); b.disabled=true; b.textContent='↻ …';
   try{ setData(await loadRemote()); }
   catch(e){
     if(!ALL.length){const s=$('#status'); s.classList.remove('hidden'); s.classList.add('err');
       s.innerHTML='Gagal mengambil data dari Google Sheet: '+esc(e.message)+'<br><span style="color:var(--text-2)">Coba Refresh lagi, atau download tab SUMMARY sebagai CSV/XLSX lalu klik <b>Upload file</b>.</span>';}
     else alert('Gagal refresh: '+e.message);
-  } finally { b.disabled=false; b.textContent='↻ Refresh data'; }
+  } finally { b.disabled=false; b.textContent='↻ Refresh'; }
 }
 $('#btnRefresh').onclick=refresh;
 $('#file').onchange=async ev=>{
@@ -430,21 +515,26 @@ const F={from:'',to:'',month:'',brand:'',loc:'',type:'',status:'',eksp:''};
 const ui={storeBy:'name',metric:{store:'req',brand:'req',status:'req',ship:'req',eksp:'req'},sort:{}};
 function fillSelect(el,vals,cur,labelFn=v=>v,sortByLabel=false){
   if(sortByLabel) vals=vals.slice().sort((a,b)=>labelFn(a).localeCompare(labelFn(b)));
-  el.innerHTML='<option value="">Semua</option>'+vals.map(v=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(labelFn(v))}</option>`).join('');
+  el.innerHTML=`<option value="">Semua ${esc(el.title)}</option>`+vals.map(v=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(labelFn(v))}</option>`).join('');
 }
 function uniq(k){return [...new Set(ALL.map(r=>r[k]))].sort((a,b)=>String(a).localeCompare(String(b)));}
 function buildFilters(){
   const months=[...new Set(ALL.filter(r=>r.req!=null).map(r=>ymKey(r.req)))].sort();
   fillSelect($('#fMonth'),months,F.month,ymLabel);
   fillSelect($('#fBrand'),uniq('brand'),F.brand,v=>lblF('brand',v),true);
-  fillSelect($('#fLoc'),uniq('loc'),F.loc,v=>lblF('loc',v),true);
   fillSelect($('#fType'),uniq('type'),F.type,v=>lbl('type',v),true);
   fillSelect($('#fStatus'),uniq('status'),F.status);
   fillSelect($('#fEksp'),uniq('eksp'),F.eksp);
 }
-[['fFrom','from'],['fTo','to'],['fMonth','month'],['fBrand','brand'],['fLoc','loc'],['fType','type'],['fStatus','status'],['fEksp','eksp']]
+[['fFrom','from'],['fTo','to'],['fMonth','month'],['fBrand','brand'],['fType','type'],['fStatus','status'],['fEksp','eksp']]
  .forEach(([id,k])=>{$('#'+id).addEventListener('change',e=>{F[k]=e.target.value;render();});});
 $('#btnReset').onclick=()=>{Object.keys(F).forEach(k=>F[k]='');$('#fFrom').value='';$('#fTo').value='';buildFilters();render();};
+function markFilters(){
+  let n=0;
+  [['fFrom','from'],['fTo','to'],['fMonth','month'],['fBrand','brand'],['fType','type'],['fStatus','status'],['fEksp','eksp']].forEach(([id,k])=>{const on=!!F[k]; $('#'+id).classList.toggle('set',on); if(on) n++;});
+  $('#fCount').textContent=n?`(${n})`:'';
+}
+$('#fToggle').onclick=()=>$('#filters').classList.toggle('collapsed');
 function filtered(){
   const from=F.from?pdate(F.from):null, to=F.to?pdate(F.to):null;
   return ALL.filter(r=>{
@@ -469,6 +559,25 @@ document.querySelectorAll('.seg').forEach(seg=>seg.addEventListener('click',e=>{
 $('#storeSearch').addEventListener('input',()=>render());
 ['tProc','tShip','tTot'].forEach(id=>{const el=$('#'+id); el.value=store.get(id,el.value); el.addEventListener('input',()=>{store.set(id,el.value);render();});});
 
+/* ---------- navigasi ---------- */
+const VIEWS={ringkasan:'Ringkasan',store:'Request per Store',brand:'Request per Brand',status:'Request & Shipped Status',eksp:'Request per Ekspedisi',sla:'SLA'};
+function go(v){
+  if(!VIEWS[v]) v='ringkasan';
+  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+  document.querySelectorAll('#nav a[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+  $('#viewTitle').textContent=VIEWS[v];
+  if(location.hash!=='#'+v) history.replaceState(null,'','#'+v);
+  window.scrollTo({top:0});
+}
+document.querySelectorAll('#nav a[data-v]').forEach(a=>a.onclick=()=>go(a.dataset.v));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
+go(location.hash.slice(1));
+document.querySelectorAll('#slaTabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#slaTabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('#cSla .sub').forEach(x=>x.classList.toggle('on',x.id===b.dataset.s));
+});
+
 /* ---------- tooltip ---------- */
 const tip=$('#tip');
 document.addEventListener('mousemove',e=>{
@@ -488,7 +597,7 @@ function group(rows,keyFn){
 }
 
 /* ---------- renderers ---------- */
-function hbars(el,groups,metric,{limit=999,order=null}={}){
+function hbars(el,groups,metric,{limit=999,order=null,bare=false}={}){
   const val=g=>metric==='pcs'?g.qty:g.req;
   let gs=order?groups.slice():groups.slice().sort((a,b)=>val(b)-val(a));
   const extra=gs.length>limit?gs.length-limit:0; gs=gs.slice(0,limit);
@@ -497,8 +606,7 @@ function hbars(el,groups,metric,{limit=999,order=null}={}){
   el.innerHTML=`<div class="hbars">${gs.map(g=>{
     const t=`<b>${esc(g.k)}</b><br>Request: ${fmt(g.req)} (${fpct(pct(g.req,totReq))})<br>Pcs request: ${fmt(g.qty)} (${fpct(pct(g.qty,totQty))})<br>Pcs confirm: ${fmt(g.confirm)}`;
     return `<div class="hb" data-tip="${esc(t)}"><div class="k">${esc(g.k)}</div><div class="t"><div class="b" style="width:${(val(g)/max*100).toFixed(2)}%"></div></div><div class="val">${fmt(val(g))}</div></div>`;}).join('')}</div>`
-    +(extra?`<div class="note" style="margin-top:-6px;margin-bottom:10px">+${extra} kategori lain — lihat tabel.</div>`:'')
-    +`<div class="note" style="margin-top:-4px;margin-bottom:10px">Satuan: ${metric==='pcs'?'pcs (Qty request)':'jumlah request'}</div>`;
+    +(bare?(extra?`<div class="note">+${extra} lainnya</div>`:''):`<div class="note">Satuan: ${metric==='pcs'?'pcs (Qty request)':'jumlah request'}${extra?` · +${extra} lainnya di tabel`:''}</div>`);
 }
 function table(el,id,cols,rows,{foot=null,defSort=null}={}){
   const s=ui.sort[id]||defSort||{c:null,d:-1};
@@ -506,7 +614,7 @@ function table(el,id,cols,rows,{foot=null,defSort=null}={}){
   if(s.c!=null){const c=cols[s.c]; rs.sort((a,b)=>{const x=c.sv?c.sv(a):c.v(a), y=c.sv?c.sv(b):c.v(b);
     if(typeof x==='number'||typeof y==='number') return ((x??-Infinity)-(y??-Infinity))*s.d; return String(x).localeCompare(String(y))*s.d;});}
   el.innerHTML=`<div class="tw"><table><thead><tr>${cols.map((c,i)=>`<th class="${c.num?'num':''}" data-i="${i}">${c.h}${s.c===i?`<span class="ar">${s.d>0?'▲':'▼'}</span>`:''}</th>`).join('')}</tr></thead>
-  <tbody>${rs.map(r=>`<tr>${cols.map(c=>`<td class="${c.num?'num':''}">${c.f?c.f(r):esc(c.v(r))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}" style="text-align:center;color:var(--text-3)">Tidak ada data</td></tr>`}</tbody>
+  <tbody>${rs.map(r=>`<tr>${cols.map(c=>`<td class="${c.num?'num':''}" title="${c.num?'':esc(c.v(r))}">${c.f?c.f(r):esc(c.v(r))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}" style="text-align:center;color:var(--text-3)">Tidak ada data</td></tr>`}</tbody>
   ${foot?`<tfoot><tr>${foot.map((f,i)=>`<td class="${cols[i].num?'num':''}">${f}</td>`).join('')}</tr></tfoot>`:''}</table></div>`;
   el.querySelectorAll('th').forEach(th=>th.onclick=()=>{const i=+th.dataset.i; const cur=ui.sort[id]||defSort||{}; ui.sort[id]={c:i,d:cur.c===i?-cur.d:(cols[i].num?-1:1)}; render();});
 }
@@ -596,7 +704,8 @@ function renderSLA(rows){
   const outU=rows.filter(r=>r.status!=='CANCEL'&&r.status!=='DOUBLE'&&r.shipped==null&&r.ship!=='Shipped')
     .map(r=>{const tahap=r.picked==null?'Belum Picked':'Belum Shipped'; const base=r.picked==null?r.req:r.picked;
       return {...r,tahap,aging:base!=null?Math.round((today-base)/DAY):null,agingReq:r.req!=null?Math.round((today-r.req)/DAY):null};});
-  $('#outCount').textContent=fmt(outU.length)+' request · '+fmt(outU.reduce((s,r)=>s+r.qty,0))+' pcs';
+  $('#outCount').textContent=fmt(outU.length);
+  $('#outCount').title=fmt(outU.length)+' request · '+fmt(outU.reduce((s,r)=>s+r.qty,0))+' pcs';
   table($('#outTable'),'out',[
     {h:'Request Number',v:r=>r.reqNo},{h:'Store',v:r=>r.store},{h:'Brand',v:r=>lbl('brand',r.brand)},{h:'Status',v:r=>r.status},
     {h:'Tahap',v:r=>r.tahap,f:r=>`<span class="pill ${r.tahap==='Belum Picked'?'bad':'ok'}" style="${r.tahap==='Belum Shipped'?'color:var(--text-2);background:var(--surface-2)':''}">${r.tahap}</span>`},
@@ -633,8 +742,29 @@ function render(){
   summaryCard('cEksp','eksp','Ekspedisi',group(rows,r=>r.eksp),{limit:12});
   renderSLA(rows);
 
+  // ringkasan
+  const ov=(id,gs,limit=8)=>hbars($('#'+id),gs,'req',{limit,bare:true});
+  ov('ovStore',group(rows,r=>r.store),8);
+  ov('ovBrand',group(rows,r=>lbl('brand',r.brand)),8);
+  ov('ovStatus',group(rows,r=>r.status));
+  ov('ovShip',group(rows,r=>r.ship));
+  ov('ovEksp',group(rows,r=>r.eksp),8);
+  const sv=slaCalc(rows).v, Tg={proc:+$('#tProc').value||0,ship:+$('#tShip').value||0,tot:+$('#tTot').value||0};
+  $('#ovSla').innerHTML=[['proc','Proses','Request → Picked'],['ship','Shipping','Picked → Shipped'],['tot','Total','Request → Shipped']].map(([k,n,d])=>{
+    const a=sv[k], ok=a.filter(x=>x<=Tg[k]).length, rt=pct(ok,a.length);
+    return `<div class="stage" style="margin-bottom:6px" data-tip="${esc(`Median ${fmt1(median(a))} hari · P90 ${fmt1(pctl(a,.9))} hari<br>${fmt(a.length)} request dihitung`)}"><div class="row" style="margin:0"><span><b>${n}</b> · ${d}</span><span class="pill ${rt>=80?'ok':'bad'}">${fpct(rt)} ≤ ${Tg[k]} hari</span></div>
+      <div class="row"><span>Rata-rata</span><b>${fmt1(avg(a))} hari</b></div>
+      <div class="meter"><i style="width:${isNaN(rt)?0:rt}%;background:var(--s1)"></i><i style="flex:1;background:var(--s2)"></i></div></div>`;}).join('');
+  $('#ctStore').textContent=fmt(new Set(rows.map(r=>r.store)).size);
+  $('#ctBrand').textContent=fmt(new Set(rows.map(r=>r.brand)).size);
+  $('#ctStatus').textContent=fmt(rows.filter(r=>r.ship!=='Shipped'&&r.status!=='CANCEL'&&r.status!=='DOUBLE').length);
+  $('#ctStatus').title='Request belum Shipped';
+  $('#ctEksp').textContent=fmt(new Set(rows.map(r=>r.eksp)).size);
+  $('#ctSla').textContent=fpct(pct(sv.tot.filter(x=>x<=Tg.tot).length,sv.tot.length)).replace(',0%','%');
+  markFilters();
+
   const filt=Object.values(F).some(Boolean);
-  $('#meta').innerHTML=`Sumber: <b>${esc(META.source)}</b>${META.updated?` · Sheet diperbarui: <b>${esc(META.updated)}</b>`:''}${NAMES_SRC==='cadangan'?' · <span title="Sheet2 tidak terbaca, nama lengkap memakai daftar cadangan">nama brand/lokasi: daftar cadangan</span>':''} · Dimuat: <b>${META.loadedAt.toLocaleString('id-ID')}</b> · ${fmt(totReq)} dari ${fmt(ALL.length)} request${filt?' (terfilter)':''}`;
+  $('#meta').innerHTML=`${esc(META.source)}${META.updated?` · sheet update <b>${esc(META.updated.replace(/^\w+,\s*/,''))}</b>`:''} · dimuat ${META.loadedAt.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}${NAMES_SRC==='cadangan'?' · <span title="Sheet2 tidak terbaca, nama lengkap memakai daftar cadangan">nama: cadangan</span>':''} · <b>${fmt(totReq)}</b>${filt?` dari ${fmt(ALL.length)}`:''} request`;
 }
 
 refresh();
