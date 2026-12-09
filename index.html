@@ -68,7 +68,7 @@ button.primary{background:var(--s1);border-color:var(--s1);color:#fff}
 .seg button.on{background:var(--s1);color:#fff}
 /* horizontal bars */
 .hbars{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
-.hb{display:grid;grid-template-columns:minmax(90px,190px) 1fr 86px;gap:8px;align-items:center;font-size:12.5px;cursor:default}
+.hb{display:grid;grid-template-columns:minmax(90px,190px) minmax(0,1fr) 86px;gap:8px;align-items:center;font-size:12.5px;cursor:default}
 .hb .k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
 .hb .t{height:16px;position:relative}
 .hb .b{height:100%;background:var(--s1);border-radius:0 4px 4px 0;min-width:2px}
@@ -120,8 +120,8 @@ th .ar{color:var(--text-3);font-size:10px;margin-left:3px}
 #status.err{color:var(--crit-ink)}
 .hidden{display:none!important}
 @media (max-width:900px){
-  .grid,.two,.two.store2,.stages,.hist{grid-template-columns:1fr}
-  .hb{grid-template-columns:minmax(80px,130px) 1fr 70px}
+  .grid,.two,.two.store2,.stages,.hist{grid-template-columns:minmax(0,1fr)}
+  .hb{grid-template-columns:minmax(80px,130px) minmax(0,1fr) 70px}
   .filters{position:static}
 }
 </style>
