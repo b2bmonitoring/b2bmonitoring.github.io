@@ -157,7 +157,7 @@ th .ar{color:var(--s1);font-size:9px;margin-left:3px}
 .mgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
 .mgrid.open{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
 .mgrid.open #slaMonth :is(th,td):is(:nth-child(3),:nth-child(5),:nth-child(7)){display:none}
-#detTable td:nth-child(3){max-width:170px;overflow:hidden;text-overflow:ellipsis}
+#detTable td:nth-child(3),#fulTable td:nth-child(6){max-width:200px;overflow:hidden;text-overflow:ellipsis}
 .mgrid.open #slaMonth th,.mgrid.open #slaMonth td{padding:6px 7px}
 .cellbtn{border:0;background:none;padding:0;cursor:pointer;font:inherit;border-radius:99px;transition:transform .1s,box-shadow .1s}
 .cellbtn:hover{transform:scale(1.06);box-shadow:0 0 0 2px color-mix(in srgb,var(--s1) 35%,transparent)}
@@ -190,6 +190,26 @@ th .ar{color:var(--s1);font-size:9px;margin-left:3px}
 .subtabs button.on{background:var(--c);color:#fff;border-color:var(--c);box-shadow:0 -2px 10px -2px color-mix(in srgb,var(--c) 55%,transparent)}
 .subtabs button.on::before{background:#fff}
 .subtabs button.on .tag{background:rgba(255,255,255,.25);color:#fff}
+[data-s="f-sum"],#f-sum{--c:#6366f1}
+[data-s="f-month"],#f-month{--c:#0284c7}
+[data-s="f-store"],#f-store{--c:#0d9488}
+[data-s="f-brand"],#f-brand{--c:#7c3aed}
+[data-s="f-det"],#f-det{--c:#e11d48}
+.fcell{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end}
+.fbar{display:inline-block;width:54px;height:6px;border-radius:99px;background:color-mix(in srgb,var(--s2) 22%,transparent);overflow:hidden}
+.fbar i{display:block;height:100%;background:linear-gradient(90deg,var(--s1),var(--s1-2));border-radius:99px}
+#fulStore td:nth-child(1){max-width:250px;overflow:hidden;text-overflow:ellipsis}
+#fulStore td:nth-child(2){max-width:170px;overflow:hidden;text-overflow:ellipsis}
+.tools-row{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.trend{display:flex;align-items:flex-end;gap:6px;height:190px;padding:6px 2px 0}
+.trend .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.trend .bar{width:100%;max-width:38px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--s1-2),var(--s1))}
+.trend .bar.bad{background:linear-gradient(180deg,var(--s2-2),var(--s2))}
+.trend .v{font-size:10.5px;font-weight:700;margin-bottom:3px;font-variant-numeric:tabular-nums}
+.trend .k{font-size:10.5px;color:var(--text-3);margin-top:4px;white-space:nowrap}
+.trend-wrap{position:relative}
+.trend-wrap .tl{position:absolute;left:0;right:0;border-top:1.5px dashed color-mix(in srgb,var(--text-3) 70%,transparent);pointer-events:none}
+.trend-wrap .tl span{position:absolute;right:0;top:-15px;font-size:10px;color:var(--text-2);background:color-mix(in srgb,var(--c,#6366f1) 6%,var(--surface));padding:0 4px}
 .sub{display:none;animation:fade .2s ease;background:color-mix(in srgb,var(--c) 6%,var(--surface));border:1px solid color-mix(in srgb,var(--c) 30%,transparent);border-top:3px solid var(--c);border-radius:0 12px 12px 12px;padding:14px;margin-bottom:10px}
 .sub.on{display:block}
 .targets{display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border);padding:4px 8px;border-radius:10px}
@@ -260,6 +280,7 @@ th .ar{color:var(--s1);font-size:9px;margin-left:3px}
     <a data-v="status"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Status<span class="ct" id="ctStatus"></span></a>
     <a data-v="eksp"><svg class="i" viewBox="0 0 24 24"><path d="M1 4h14v12H1z"/><path d="M15 9h4l3 3v4h-7"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/></svg>Ekspedisi<span class="ct" id="ctEksp"></span></a>
     <a data-v="sla"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>SLA<span class="ct" id="ctSla"></span></a>
+    <a data-v="fulfil"><svg class="i" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M8.5 13.5l2.5 2.5 4.5-4.5"/></svg>Fulfilment<span class="ct" id="ctFul"></span></a>
     <div class="foot">
       <a class="btn" id="srcLink" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24"><path d="M14 3h7v7"/><path d="M10 14L21 3"/><path d="M21 14v7H3V3h7"/></svg>Buka Sheet</a>
       <button class="btn" id="btnTheme" title="Ganti tema terang/gelap"><svg class="i" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>Tema</button>
@@ -391,6 +412,44 @@ th .ar{color:var(--s1);font-size:9px;margin-left:3px}
             <div id="outTable"></div>
           </div>
           <div class="note" id="slaNote"></div>
+        </div>
+      </section>
+
+      <!-- FULFILMENT -->
+      <section class="view" id="v-fulfil">
+        <div class="card" id="cFul">
+          <div class="hd">
+            <div><h2>Fulfilment % (Confirm Qty vs Qty Request)</h2>
+              <div class="desc">Fulfilment % = Σ pcs terpenuhi ÷ Σ Qty request · pcs terpenuhi per request = Confirm Qty, maksimal sebesar Qty request (kelebihan kirim tidak menutupi kekurangan) · dihitung untuk request yang sudah dikonfirmasi gudang (Picked / Confirm Qty terisi) · CANCEL/DOUBLE tidak dihitung</div></div>
+            <div class="targets">Target fulfilment: <input type="number" min="0" max="100" id="tFul" value="95"> %</div>
+          </div>
+          <div class="subtabs" id="fulTabs">
+            <button data-s="f-sum" class="on">Ringkasan</button>
+            <button data-s="f-month">Per Bulan</button>
+            <button data-s="f-store">Per Store</button>
+            <button data-s="f-brand">Per Brand & Tipe</button>
+            <button data-s="f-det">Detail Kurang / Lebih <span id="fulDetCount" class="tag"></span></button>
+          </div>
+          <div class="sub on" id="f-sum">
+            <div class="stages" id="fulKpi" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
+            <div class="grid2">
+              <div><h3>Sebaran Fulfilment per Request</h3><div id="fulDist"></div></div>
+              <div><h3>Tren Fulfilment % per Bulan</h3><div id="fulTrend"></div></div>
+            </div>
+          </div>
+          <div class="sub" id="f-month">
+            <div class="note" style="margin:0 0 8px">Klik angka <b>Fulfilment %</b> untuk melihat daftar request yang kurang / lebih pada bulan tersebut.</div>
+            <div id="fulMonth"></div>
+          </div>
+          <div class="sub" id="f-store">
+            <div class="tools-row"><input class="search" id="fulStoreSearch" placeholder="Cari store…"></div>
+            <div id="fulStore"></div>
+          </div>
+          <div class="sub" id="f-brand"><h3>Per Brand</h3><div id="fulBrand" style="margin-bottom:14px"></div><h3>Per Tipe Request</h3><div id="fulType"></div></div>
+          <div class="sub" id="f-det">
+            <div class="detail" id="fulDet" style="position:static"></div>
+          </div>
+          <div class="note" id="fulNote"></div>
         </div>
       </section>
     </div>
@@ -651,10 +710,11 @@ document.querySelectorAll('.seg').forEach(seg=>seg.addEventListener('click',e=>{
   render();
 }));
 $('#storeSearch').addEventListener('input',()=>render());
-['tProc','tShip','tTot'].forEach(id=>{const el=$('#'+id); el.value=store.get(id,el.value); el.addEventListener('input',()=>{store.set(id,el.value);render();});});
+$('#fulStoreSearch').addEventListener('input',()=>render());
+['tProc','tShip','tTot','tFul'].forEach(id=>{const el=$('#'+id); el.value=store.get(id,el.value); el.addEventListener('input',()=>{store.set(id,el.value);render();});});
 
 /* ---------- navigasi ---------- */
-const VIEWS={ringkasan:'Ringkasan',store:'Request per Store',brand:'Request per Brand',status:'Request & Shipped Status',eksp:'Request per Ekspedisi',sla:'SLA'};
+const VIEWS={ringkasan:'Ringkasan',store:'Request per Store',brand:'Request per Brand',status:'Request & Shipped Status',eksp:'Request per Ekspedisi',sla:'SLA',fulfil:'Fulfilment'};
 function go(v){
   if(!VIEWS[v]) v='ringkasan';
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
@@ -667,10 +727,10 @@ document.querySelectorAll('#nav a[data-v]').forEach(a=>a.onclick=()=>go(a.datase
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
 go(location.hash.slice(1));
-document.querySelectorAll('#slaTabs button').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('#slaTabs button').forEach(x=>x.classList.toggle('on',x===b));
-  document.querySelectorAll('#cSla .sub').forEach(x=>x.classList.toggle('on',x.id===b.dataset.s));
-});
+[['#slaTabs','#cSla'],['#fulTabs','#cFul']].forEach(([tb,cd])=>document.querySelectorAll(tb+' button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(tb+' button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll(cd+' .sub').forEach(x=>x.classList.toggle('on',x.id===b.dataset.s));
+}));
 
 /* ---------- tooltip ---------- */
 const tip=$('#tip');
@@ -686,8 +746,143 @@ document.addEventListener('mousemove',e=>{
 /* ---------- aggregation ---------- */
 function group(rows,keyFn){
   const m=new Map();
-  for(const r of rows){const k=keyFn(r); let g=m.get(k); if(!g){g={k,req:0,qty:0,confirm:0,coly:0};m.set(k,g);} g.req++; g.qty+=r.qty; g.confirm+=r.confirm; g.coly+=r.coly;}
+  for(const r of rows){const k=keyFn(r); let g=m.get(k); if(!g){g={k,req:0,qty:0,confirm:0,coly:0,fq:0,ff:0};m.set(k,g);} g.req++; g.qty+=r.qty; g.confirm+=r.confirm; g.coly+=r.coly;
+    if(isFulBase(r)){g.fq+=r.qty; g.ff+=Math.min(r.confirm,r.qty);}}
   return [...m.values()];
+}
+/* ---------- fulfilment ---------- */
+const isFulBase=r=>r.status!=='CANCEL'&&r.status!=='DOUBLE'&&r.qty>0&&(r.picked!=null||r.confirm>0);
+function fulGroup(rows,keyFn){
+  const m=new Map();
+  for(const r of rows){ if(!isFulBase(r)) continue;
+    const k=keyFn(r); let g=m.get(k); if(!g){g={k,req:0,qty:0,confirm:0,ful:0,short:0,over:0,full:0,nShort:0,nOver:0};m.set(k,g);}
+    const f=Math.min(r.confirm,r.qty);
+    g.req++; g.qty+=r.qty; g.confirm+=r.confirm; g.ful+=f; g.short+=r.qty-f; g.over+=Math.max(r.confirm-r.qty,0);
+    if(r.confirm>=r.qty) g.full++; if(r.confirm<r.qty) g.nShort++; if(r.confirm>r.qty) g.nOver++;
+  }
+  for(const g of m.values()){g.rate=pct(g.ful,g.qty); g.fullRate=pct(g.full,g.req);}
+  return [...m.values()];
+}
+const fulTot=gs=>{const t={k:'Total',req:0,qty:0,confirm:0,ful:0,short:0,over:0,full:0,nShort:0,nOver:0};
+  for(const g of gs) for(const k of ['req','qty','confirm','ful','short','over','full','nShort','nOver']) t[k]+=g[k];
+  t.rate=pct(t.ful,t.qty); t.fullRate=pct(t.full,t.req); return t;};
+const fulT=()=>{const v=+$('#tFul').value; return isNaN(v)?95:v;};
+const fulPill=(v,T)=>`<span class="fcell"><span class="fbar"><i style="width:${isNaN(v)?0:Math.min(100,v)}%"></i></span><span class="pill ${v>=T?'ok':'bad'}">${fpct(v)}</span></span>`;
+function fulCols(label,T,extra=[]){
+  return [
+    {h:label,v:g=>g.k},...extra,
+    {h:'Request',num:1,v:g=>g.req,f:g=>fmt(g.req)},
+    {h:'Pcs Request',num:1,v:g=>g.qty,f:g=>fmt(g.qty)},
+    {h:'Pcs Confirm',num:1,v:g=>g.confirm,f:g=>fmt(g.confirm)},
+    {h:'Pcs Kurang',num:1,v:g=>g.short,f:g=>g.short?`<b style="color:var(--crit-ink)">${fmt(g.short)}</b>`:'0'},
+    {h:'Pcs Lebih',num:1,v:g=>g.over,f:g=>fmt(g.over)},
+    {h:'Fulfilment %',num:1,v:g=>g.rate,f:g=>fulPill(g.rate,T)},
+    {h:'Request Penuh %',num:1,v:g=>g.fullRate,f:g=>fpct(g.fullRate)},
+  ];
+}
+const fulFoot=(t,T,nLead=1)=>['Total',...Array(nLead-1).fill(''),fmt(t.req),fmt(t.qty),fmt(t.confirm),fmt(t.short),fmt(t.over),fulPill(t.rate,T),fpct(t.fullRate)];
+const FUL_BUCKETS=[['100% (pas)',r=>r.confirm===r.qty],['Lebih dari request',r=>r.confirm>r.qty],['95% – <100%',r=>r.confirm<r.qty&&r.confirm/r.qty>=.95],['90% – <95%',r=>r.confirm/r.qty>=.9&&r.confirm/r.qty<.95],['80% – <90%',r=>r.confirm/r.qty>=.8&&r.confirm/r.qty<.9],['< 80%',r=>r.confirm/r.qty<.8]];
+function renderFul(rows){
+  const T=fulT(), base=rows.filter(isFulBase);
+  const excl=rows.filter(r=>r.status!=='CANCEL'&&r.status!=='DOUBLE'&&!isFulBase(r)).length;
+  const t=fulTot(fulGroup(rows,()=>'all'));
+  $('#fulKpi').innerHTML=[
+    ['Fulfilment % (pcs)',`<span style="color:${t.rate>=T?'var(--good-ink)':'var(--crit-ink)'}">${fpct(t.rate)}</span>`,`target ≥ ${fmt1(T)}%`,[['Pcs terpenuhi',fmt(t.ful)],['Pcs request',fmt(t.qty)]]],
+    ['Request terpenuhi penuh',fpct(t.fullRate),`${fmt(t.full)} dari ${fmt(t.req)} request`,[['Kurang',fmt(t.nShort)+' request'],['Lebih',fmt(t.nOver)+' request']]],
+    ['Pcs kurang',fmt(t.short),`${fpct(pct(t.short,t.qty))} dari pcs request`,[['Request kurang',fmt(t.nShort)],['Rata-rata kurang',fmt1(t.nShort?t.short/t.nShort:NaN)+' pcs']]],
+    ['Confirm vs Request',fpct(pct(t.confirm,t.qty)),'Σ Confirm ÷ Σ Qty (termasuk lebih)',[['Pcs confirm',fmt(t.confirm)],['Pcs lebih',fmt(t.over)]]],
+  ].map(([l,v,n,rs])=>`<div class="stage"><div class="ttl">${l}</div><div class="big">${v}</div><div class="row"><span>${n}</span></div>${rs.map(([a,b])=>`<div class="row"><span>${a}</span><b>${b}</b></div>`).join('')}</div>`).join('');
+  // sebaran
+  const dist=FUL_BUCKETS.map(([k,fn])=>({k,req:base.filter(fn).length,qty:0,confirm:0}));
+  const maxD=Math.max(1,...dist.map(d=>d.req));
+  $('#fulDist').innerHTML=`<div class="hbars">${dist.map(d=>`<div class="hb" data-tip="${esc(`<b>${d.k}</b><br>${fmt(d.req)} request (${fpct(pct(d.req,base.length))})`)}"><div class="k">${esc(d.k)}</div><div class="t"><div class="b" style="width:${(d.req/maxD*100).toFixed(2)}%"></div></div><div class="val">${fmt(d.req)}</div></div>`).join('')}</div><div class="note">Satuan: jumlah request · ${fmt(base.length)} request dihitung</div>`;
+  // tren per bulan
+  const months=fulGroup(rows.filter(r=>r.req!=null),r=>ymKey(r.req)).sort((a,b)=>a.k.localeCompare(b.k));
+  const lo=Math.max(0,Math.floor((Math.min(T,...months.map(m=>m.rate).filter(x=>!isNaN(x)))-5)/10)*10), span=100-lo||1;
+  const h=v=>Math.max(2,(Math.min(100,v)-lo)/span*150);
+  $('#fulTrend').innerHTML=months.length?`<div class="trend-wrap"><div class="trend">${months.map(m=>`<div class="col" data-tip="${esc(`<b>${ymLabel(m.k)}</b><br>Fulfilment ${fpct(m.rate)}<br>${fmt(m.ful)} / ${fmt(m.qty)} pcs<br>Kurang ${fmt(m.short)} pcs`)}"><div class="v">${fmt1(m.rate)}</div><div class="bar ${m.rate>=T?'':'bad'}" style="height:${h(m.rate)}px"></div><div class="k">${esc(ymLabel(m.k).replace(' 20',' \''))}</div></div>`).join('')}</div><div class="tl" style="bottom:${h(T)+22}px"><span>target ${fmt1(T)}%</span></div></div><div class="note">Sumbu tegak mulai dari ${lo}% · ungu = mencapai target, oranye = di bawah target</div>`:'<div class="note">Tidak ada data</div>';
+  // per bulan (klik)
+  const mCols=fulCols('Bulan',T); mCols[0]={h:'Bulan',v:g=>g.k,f:g=>ymLabel(g.k)};
+  mCols[6].f=g=>`<button class="cellbtn${ui.fulSel&&ui.fulSel.m===g.k?' sel':''}" data-m="${g.k}" title="Lihat request kurang / lebih">${fulPill(g.rate,T)}</button>`;
+  table($('#fulMonth'),'fulMonth',mCols,months,{defSort:{c:0,d:1},foot:fulFoot(fulTot(months),T)});
+  // per store
+  const sg=fulGroup(rows,r=>r.store), q=norm($('#fulStoreSearch').value);
+  table($('#fulStore'),'fulStore',fulCols('Store',T,[{h:'Lokasi',v:g=>g.loc}]),(q?sg.filter(g=>norm(g.k).includes(q)):sg).map(g=>({...g,loc:storeLoc.get(g.k)||''})),{defSort:{c:5,d:-1},foot:fulFoot(fulTot(sg),T,2)});
+  const bg=fulGroup(rows,r=>lbl('brand',r.brand)), tg=fulGroup(rows,r=>lbl('type',r.type));
+  table($('#fulBrand'),'fulBrand',fulCols('Brand',T),bg,{defSort:{c:2,d:-1},foot:fulFoot(fulTot(bg),T)});
+  table($('#fulType'),'fulType',fulCols('Tipe Request',T),tg,{defSort:{c:2,d:-1},foot:fulFoot(fulTot(tg),T)});
+  renderFulDet(base,T);
+  $('#fulNote').textContent=`${fmt(base.length)} request dihitung${excl?` · ${fmt(excl)} request belum dikonfirmasi gudang (belum Picked & Confirm Qty kosong) tidak dihitung`:''}.`;
+  $('#ctFul').textContent=fpct(t.rate).replace(',0%','%');
+}
+let storeLoc=new Map();
+function renderFulDet(base,T){
+  const box=$('#fulDet'), sel=ui.fulSel||{m:'',flt:'short'};
+  const inM=sel.m?base.filter(r=>r.req!=null&&ymKey(r.req)===sel.m):base;
+  const list=inM.filter(r=>r.confirm!==r.qty).map(r=>({...r,diff:r.confirm-r.qty,rt:pct(Math.min(r.confirm,r.qty),r.qty)}));
+  const nS=list.filter(x=>x.diff<0).length, nO=list.length-nS;
+  $('#fulDetCount').textContent=fmt(base.filter(r=>r.confirm!==r.qty).length);
+  const f=sel.flt||'short';
+  const shownBase=f==='short'?list.filter(x=>x.diff<0):f==='over'?list.filter(x=>x.diff>0):list;
+  const keepQ=$('#fulSearch')?.value||'';
+  box.innerHTML=`<div class="dh"><div><h3>Request yang tidak pas dengan Qty request${sel.m?` · ${ymLabel(sel.m)}`:''}</h3><div class="sub2">Kurang = Confirm Qty < Qty request · Lebih = Confirm Qty > Qty request${sel.m?'':' · semua bulan sesuai filter dashboard'}</div></div>${sel.m?`<button class="x" id="fulClr" title="Tampilkan semua bulan">✕</button>`:''}</div>
+    <div class="chips"><span class="chip">${fmt(inM.length)} request dihitung</span><span class="chip"><span class="pill bad">${fmt(nS)} kurang</span></span><span class="chip"><span class="pill ok">${fmt(nO)} lebih</span></span><span class="chip">${fmt(inM.length-list.length)} pas</span></div>
+    <div class="tools"><div class="seg" id="fulSeg"><button data-f="short" class="${f==='short'?'on':''}">Kurang</button><button data-f="over" class="${f==='over'?'on':''}">Lebih</button><button data-f="all" class="${f==='all'?'on':''}">Kurang + Lebih</button></div>
+    <input class="search" id="fulSearch" placeholder="Cari request / store / brand…" style="flex:1;min-width:150px">
+    <button class="btn xbtn" id="fulExport" title="Download daftar yang sedang tampil ke Excel (.xlsx)"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Export Excel</button></div>
+    <div id="fulTable"></div>`;
+  const cols=[
+    {h:'Request Number',v:r=>r.reqNo},
+    {h:'Selisih',num:1,v:r=>r.diff,f:r=>`<b style="color:${r.diff<0?'var(--crit-ink)':'var(--good-ink)'}">${r.diff>0?'+':''}${fmt(r.diff)}</b>`},
+    {h:'Fulfil %',num:1,v:r=>r.rt,f:r=>`<span class="pill ${r.rt>=T?'ok':'bad'}">${fpct(r.rt)}</span>`},
+    {h:'Qty Req',num:1,v:r=>r.qty,f:r=>fmt(r.qty)},
+    {h:'Confirm',num:1,v:r=>r.confirm,f:r=>fmt(r.confirm)},
+    {h:'Store',v:r=>r.store},
+    {h:'Brand',v:r=>lbl('brand',r.brand)},
+    {h:'Request Date',v:r=>r.req??0,f:r=>dmy(r.req)},
+    {h:'Tipe',v:r=>lbl('type',r.type)},
+    {h:'Status',v:r=>r.status}];
+  const si=$('#fulSearch'); si.value=keepQ;
+  const defSort={c:1,d:f==='over'?-1:1};
+  const draw=()=>{const qq=norm(si.value); const shown=qq?shownBase.filter(x=>norm(x.reqNo+' '+x.store+' '+lbl('brand',x.brand)+' '+x.loc).includes(qq)):shownBase;
+    box._shown=shown; box._cols=cols; box._def=defSort; table($('#fulTable'),'fulDet',cols,shown,{defSort});};
+  si.oninput=draw;
+  if(sel.m) $('#fulClr').onclick=()=>{ui.fulSel={m:'',flt:f};render();};
+  $('#fulSeg').onclick=e=>{const b=e.target.closest('button'); if(!b) return; ui.fulSel={m:sel.m,flt:b.dataset.f}; ui.sort.fulDet=null; render();};
+  $('#fulExport').onclick=()=>exportFul(box._shown||[],{month:sel.m,flt:f,q:si.value,T,cols,def:defSort});
+  draw();
+}
+async function exportFul(list,o){
+  const btn=$('#fulExport'); const old=btn.innerHTML; btn.disabled=true; btn.innerHTML='Menyiapkan…';
+  try{
+    await loadXLSX();
+    const FL={short:'Kurang',over:'Lebih',all:'Kurang + Lebih'};
+    const sc=ui.sort.fulDet||o.def, col=o.cols[sc.c];
+    if(col) list=list.slice().sort((a,b)=>{const x=col.v(a),y=col.v(b); return (typeof x==='number'||typeof y==='number')?((x??-Infinity)-(y??-Infinity))*sc.d:String(x).localeCompare(String(y))*sc.d;});
+    const head=['No','Request Number','Kategori','Qty Request','Confirm Qty','Selisih (pcs)','Fulfilment %','Store','Brand','Kode Lokasi','Lokasi','Tipe Request','Request Status','Shipped Status','Request Date','Picked','Shipped','Total Coly','Ekspedisi','Transfer #'];
+    const rows=list.map((r,i)=>[i+1,r.reqNo,r.diff<0?'Kurang':'Lebih',r.qty,r.confirm,r.diff,Math.round(Math.min(r.confirm,r.qty)/r.qty*10000)/10000,r.store,lbl('brand',r.brand),r.loc,nameOf('loc',r.loc)||r.loc,lbl('type',r.type),r.status,r.ship,xd(r.req),xd(r.picked),xd(r.shipped),r.coly,r.eksp,r.trfo]);
+    const ws=XLSX.utils.aoa_to_sheet([head,...rows],{cellDates:true,dateNF:'dd/mm/yyyy'});
+    for(let i=1;i<=rows.length;i++){const c=ws[XLSX.utils.encode_cell({r:i,c:6})]; if(c) c.z='0.0%';}
+    ws['!cols']=[6,30,10,12,12,12,12,34,22,11,26,14,14,15,13,13,13,11,18,20].map(w=>({wch:w}));
+    ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:head.length-1}})};
+    ws['!freeze']={xSplit:0,ySplit:1};
+    const filt=Object.entries({Bulan:F.month&&ymLabel(F.month),Brand:F.brand&&lbl('brand',F.brand),Tipe:F.type&&lbl('type',F.type),Status:F.status,Ekspedisi:F.eksp,'Request dari':F.from,'Request sampai':F.to}).filter(([,v])=>v).map(([k,v])=>k+': '+v).join('; ')||'Tidak ada';
+    const sS=list.filter(r=>r.diff<0).reduce((s,r)=>s-r.diff,0), sO=list.filter(r=>r.diff>0).reduce((s,r)=>s+r.diff,0);
+    const info=XLSX.utils.aoa_to_sheet([
+      ['Dashboard TRFO Monitoring – Warehouse Malatek'],[],
+      ['Laporan','Fulfilment – request kurang / lebih'],['Bulan (Request Date)',o.month?ymLabel(o.month):'Semua bulan'],['Kategori',FL[o.flt]],['Pencarian',o.q||'-'],['Filter dashboard',filt],
+      ['Target fulfilment',`≥ ${o.T}%`],
+      ['Perhitungan','Fulfilment % = Σ min(Confirm Qty, Qty request) ÷ Σ Qty request; request yang sudah dikonfirmasi gudang; CANCEL/DOUBLE dikecualikan'],
+      ['Jumlah request',list.length],['Total pcs kurang (dalam file)',sS],['Total pcs lebih (dalam file)',sO],
+      ['Sumber data',META.source+(META.updated?' · sheet update '+META.updated:'')],['Diekspor',new Date().toLocaleString('id-ID')]
+    ]);
+    info['!cols']=[{wch:26},{wch:80}];
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,'Detail');
+    XLSX.utils.book_append_sheet(wb,info,'Info');
+    XLSX.writeFile(wb,`Fulfilment_${o.month?ymLabel(o.month).replace(' ',''):'SemuaBulan'}_${FL[o.flt].replace(/ \+ /g,'-')}.xlsx`,{compression:true});
+  }catch(e){ alert('Export gagal: '+e.message); }
+  finally{ btn.disabled=false; btn.innerHTML=old; }
 }
 
 /* ---------- renderers ---------- */
@@ -720,16 +915,16 @@ function summaryCols(label,totReq,totQty){
     {h:'Pcs Request',num:1,v:g=>g.qty,f:g=>fmt(g.qty)},
     {h:'% Pcs',num:1,v:g=>pct(g.qty,totQty),f:g=>fpct(pct(g.qty,totQty))},
     {h:'Pcs Confirm',num:1,v:g=>g.confirm,f:g=>fmt(g.confirm)},
-    {h:'Fulfil %',num:1,v:g=>pct(g.confirm,g.qty),f:g=>fpct(pct(g.confirm,g.qty))},
+    {h:'Fulfil %',num:1,v:g=>pct(g.ff,g.fq),f:g=>fpct(pct(g.ff,g.fq))},
   ];
 }
 function summaryCard(cardId,key,label,groups,opt={}){
   const card=$('#'+cardId);
-  const totReq=groups.reduce((s,g)=>s+g.req,0), totQty=groups.reduce((s,g)=>s+g.qty,0), totC=groups.reduce((s,g)=>s+g.confirm,0);
+  const totReq=groups.reduce((s,g)=>s+g.req,0), totQty=groups.reduce((s,g)=>s+g.qty,0), totC=groups.reduce((s,g)=>s+g.confirm,0), tFq=groups.reduce((s,g)=>s+g.fq,0), tFf=groups.reduce((s,g)=>s+g.ff,0);
   hbars(card.querySelector('.body-chart'),groups,ui.metric[key],opt);
   let tg=groups; if(opt.search){const q=norm(opt.search); tg=groups.filter(g=>norm(g.k).includes(q));}
   table(card.querySelector('.body-table'),key,summaryCols(label,totReq,totQty),tg,
-    {defSort:{c:1,d:-1},foot:['Total',fmt(totReq),'100%',fmt(totQty),'100%',fmt(totC),fpct(pct(totC,totQty))]});
+    {defSort:{c:1,d:-1},foot:['Total',fmt(totReq),'100%',fmt(totQty),'100%',fmt(totC),fpct(pct(tFf,tFq))]});
 }
 
 /* ---------- SLA ---------- */
@@ -931,6 +1126,11 @@ $('#slaMonth').addEventListener('click',e=>{
   const ds=$('#detSearch'); if(ds) ds.value='';
   render();
 });
+$('#fulMonth').addEventListener('click',e=>{
+  const b=e.target.closest('.cellbtn'); if(!b) return;
+  ui.fulSel={m:b.dataset.m,flt:'short'}; ui.sort.fulDet=null; const s=$('#fulSearch'); if(s) s.value='';
+  render(); document.querySelector('#fulTabs [data-s="f-det"]').click();
+});
 const KPI_IC=["<path d=\"M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2\"/><rect x=\"9\" y=\"3\" width=\"6\" height=\"4\" rx=\"1\"/>", "<path d=\"M21 8l-9-5-9 5 9 5 9-5z\"/><path d=\"M3 8v8l9 5 9-5V8\"/>", "<path d=\"M20 6L9 17l-5-5\"/>", "<path d=\"M1 4h14v12H1z\"/><path d=\"M15 9h4l3 3v4h-7\"/><circle cx=\"5.5\" cy=\"18.5\" r=\"2\"/><circle cx=\"18.5\" cy=\"18.5\" r=\"2\"/>", "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>", "<path d=\"M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z\"/>"];
 /* ---------- main render ---------- */
 function render(){
@@ -938,13 +1138,13 @@ function render(){
   const totReq=rows.length, totQty=rows.reduce((s,r)=>s+r.qty,0), totC=rows.reduce((s,r)=>s+r.confirm,0);
   const shipped=rows.filter(r=>r.ship==='Shipped'), shQty=shipped.reduce((s,r)=>s+r.qty,0);
   const stores=new Set(rows.map(r=>r.store)).size;
-  const sla=slaCalc(rows).v.tot, T=+$('#tTot').value||0;
+  const slaV=slaCalc(rows).v, sla=slaV.tot, slaP=slaV.proc, T=+$('#tTot').value||0;
   $('#kpis').innerHTML=[
     ['Total Request',fmt(totReq),`${fmt(stores)} store`],
     ['Total Pcs Request',fmt(totQty),`rata-rata ${fmt(totReq?totQty/totReq:0)} pcs/request`],
-    ['Pcs Confirm',fmt(totC),`fulfil ${fpct(pct(totC,totQty))} dari pcs request`],
+    ['Pcs Confirm',fmt(totC),`fulfilment ${fpct(fulTot(fulGroup(rows,()=>'a')).rate)}`],
     ['Request Shipped',fmt(shipped.length),`${fpct(pct(shipped.length,totReq))} · ${fmt(shQty)} pcs`],
-    ['Rata-rata SLA Total',fmt1(avg(sla))+' hari',`median ${fmt1(median(sla))} hari`],
+    ['Rata-rata SLA Proses',fmt1(avg(slaP))+' hari',`median ${fmt1(median(slaP))} hari · Request → Picked`],
     [`SLA Total ≤ ${T} hari`,fpct(pct(sla.filter(x=>x<=T).length,sla.length)),`dari ${fmt(sla.length)} request terkirim`],
   ].map(([l,v,n],i)=>`<div class="kpi c${i+1}"><div class="top"><div class="l">${l}</div><div class="ico"><svg class="i" viewBox="0 0 24 24">${KPI_IC[i]}</svg></div></div><div class="v">${v}</div><div class="n">${n}</div></div>`).join('');
 
@@ -955,6 +1155,8 @@ function render(){
   summaryCard('cShip','ship','Shipped Status',group(rows,r=>r.ship));
   summaryCard('cEksp','eksp','Ekspedisi',group(rows,r=>r.eksp),{limit:12});
   renderSLA(rows);
+  storeLoc=new Map(rows.map(r=>[r.store,lbl('loc',r.loc)]));
+  renderFul(rows);
 
   // ringkasan
   const ov=(id,gs,limit=8)=>hbars($('#'+id),gs,'req',{limit,bare:true});
