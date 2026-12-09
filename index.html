@@ -187,7 +187,6 @@ th .ar{color:var(--text-3);font-size:9px;margin-left:3px}
     <a data-v="eksp"><span class="ic">➜</span>Ekspedisi<span class="ct" id="ctEksp"></span></a>
     <a data-v="sla"><span class="ic">◷</span>SLA<span class="ct" id="ctSla"></span></a>
     <div class="foot">
-      <label class="btn" title="Pakai file CSV/XLSX hasil download sheet jika Google Sheet tidak bisa diakses">⤓ Upload file<input type="file" id="file" accept=".csv,.xlsx,.xls"></label>
       <a class="btn" id="srcLink" target="_blank" rel="noopener">Buka Sheet ↗</a>
       <button class="btn" id="btnTheme" title="Ganti tema terang/gelap">◐ Tema</button>
     </div>
@@ -500,27 +499,11 @@ async function refresh(){
   try{ setData(await loadRemote()); }
   catch(e){
     if(!ALL.length){const s=$('#status'); s.classList.remove('hidden'); s.classList.add('err');
-      s.innerHTML='Gagal mengambil data dari Google Sheet: '+esc(e.message)+'<br><span style="color:var(--text-2)">Coba Refresh lagi, atau download tab SUMMARY sebagai CSV/XLSX lalu klik <b>Upload file</b>.</span>';}
+      s.innerHTML='Gagal mengambil data dari Google Sheet: '+esc(e.message)+'<br><span style="color:var(--text-2)">Coba klik Refresh lagi, dan pastikan Google Sheet masih di-share "Siapa saja yang memiliki link".</span>';}
     else alert('Gagal refresh: '+e.message);
   } finally { b.disabled=false; b.textContent='↻ Refresh'; }
 }
 $('#btnRefresh').onclick=refresh;
-$('#file').onchange=async ev=>{
-  const f=ev.target.files[0]; if(!f) return;
-  try{
-    let rows;
-    if(/\.xlsx?$/i.test(f.name)){
-      if(!window.XLSX) await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(new Error('Gagal memuat pembaca XLSX'));document.head.appendChild(s);});
-      const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
-      const name=wb.SheetNames.find(n=>norm(n)==='summary')||wb.SheetNames[0];
-      const mapName=wb.SheetNames.find(n=>norm(n)==='sheet2');
-      if(mapName){ try{ NAMES=toNames(XLSX.utils.sheet_to_json(wb.Sheets[mapName],{header:1,raw:false,defval:''})); NAMES_SRC='Sheet2 (file)'; }catch(e){} }
-      rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:false,defval:'',dateNF:'dd/mm/yyyy'});
-    } else rows=parseCSV(await f.text());
-    const res=toRecords(rows); setData({...res,source:'File: '+f.name});
-  }catch(e){alert('File tidak bisa dibaca: '+e.message);}
-  ev.target.value='';
-};
 
 /* ---------- filters ---------- */
 const F={from:'',to:'',month:'',brand:'',loc:'',type:'',status:'',eksp:''};
@@ -699,12 +682,12 @@ function renderSLA(rows){
   const slaCols=(label,sortKey)=>[
     {h:label,v:g=>g.k,sv:sortKey},
     {h:'Request',num:1,v:g=>g.n,f:g=>fmt(g.n)},
-    {h:'Avg Proses',num:1,v:g=>avg(g.p),f:g=>fmt1(avg(g.p))},
-    {h:`≤${T.proc}h Proses`,num:1,v:g=>pct(g.p.filter(x=>x<=T.proc).length,g.p.length),f:g=>rateCell(g.p,T.proc)},
-    {h:'Avg Shipping',num:1,v:g=>avg(g.s),f:g=>fmt1(avg(g.s))},
-    {h:`≤${T.ship}h Shipping`,num:1,v:g=>pct(g.s.filter(x=>x<=T.ship).length,g.s.length),f:g=>rateCell(g.s,T.ship)},
-    {h:'Avg Total',num:1,v:g=>avg(g.t),f:g=>fmt1(avg(g.t))},
-    {h:`≤${T.tot}h Total`,num:1,v:g=>pct(g.t.filter(x=>x<=T.tot).length,g.t.length),f:g=>rateCell(g.t,T.tot)},
+    {h:'Avg Proses (hari)',num:1,v:g=>avg(g.p),f:g=>fmt1(avg(g.p))},
+    {h:`Proses ≤ ${T.proc} hari`,num:1,v:g=>pct(g.p.filter(x=>x<=T.proc).length,g.p.length),f:g=>rateCell(g.p,T.proc)},
+    {h:'Avg Shipping (hari)',num:1,v:g=>avg(g.s),f:g=>fmt1(avg(g.s))},
+    {h:`Shipping ≤ ${T.ship} hari`,num:1,v:g=>pct(g.s.filter(x=>x<=T.ship).length,g.s.length),f:g=>rateCell(g.s,T.ship)},
+    {h:'Avg Total (hari)',num:1,v:g=>avg(g.t),f:g=>fmt1(avg(g.t))},
+    {h:`Total ≤ ${T.tot} hari`,num:1,v:g=>pct(g.t.filter(x=>x<=T.tot).length,g.t.length),f:g=>rateCell(g.t,T.tot)},
   ];
   const months=dimSla(r=>r.req!=null?ymKey(r.req):null).map(g=>({...g,key:g.k,k:ymLabel(g.k)}));
   table($('#slaMonth'),'slaMonth',slaCols('Bulan',g=>g.key),months,{defSort:{c:0,d:1}});
@@ -735,9 +718,9 @@ function renderSLA(rows){
   const bm=new Map(); for(const r of bl){const k=lbl('brand',r.brand); let g=bm.get(k); if(!g){g={k,n:0,q:0,b:BLG.map(()=>0),old:null};bm.set(k,g);} g.n++; g.q+=r.qty; if(r.aging!=null){const i=BLG.findIndex(([lo,hi])=>r.aging>=lo&&r.aging<=hi); g.b[i]++; g.old=Math.max(g.old??0,r.aging);} }
   table($('#blBrand'),'blBrand',[
     {h:'Brand',v:g=>g.k},{h:'Request',num:1,v:g=>g.n,f:g=>fmt(g.n)},{h:'Pcs',num:1,v:g=>g.q,f:g=>fmt(g.q)},
-    ...BLG.map((b,i)=>({h:b[2]+' hr',num:1,v:g=>g.b[i],f:g=>g.b[i]?(b[0]>T.proc?`<b style="color:var(--crit-ink)">${fmt(g.b[i])}</b>`:fmt(g.b[i])):'<span style="color:var(--text-3)">–</span>'})),
-    {h:'Tertua',num:1,v:g=>g.old,f:g=>g.old!=null?fmt(g.old)+' hr':'–'}
-  ],[...bm.values()],{defSort:{c:1,d:-1},foot:['Total',fmt(bl.length),fmt(blPcs),...BLG.map((b,i)=>fmt(blC.length?bl.filter(r=>r.aging!=null&&r.aging>=b[0]&&r.aging<=b[1]).length:0)),blA.length?fmt(Math.max(...blA))+' hr':'–']});
+    ...BLG.map((b,i)=>({h:b[2]+' hari',num:1,v:g=>g.b[i],f:g=>g.b[i]?(b[0]>T.proc?`<b style="color:var(--crit-ink)">${fmt(g.b[i])}</b>`:fmt(g.b[i])):'<span style="color:var(--text-3)">–</span>'})),
+    {h:'Tertua (hari)',num:1,v:g=>g.old,f:g=>g.old!=null?fmt(g.old):'–'}
+  ],[...bm.values()],{defSort:{c:1,d:-1},foot:['Total',fmt(bl.length),fmt(blPcs),...BLG.map((b,i)=>fmt(blC.length?bl.filter(r=>r.aging!=null&&r.aging>=b[0]&&r.aging<=b[1]).length:0)),blA.length?fmt(Math.max(...blA)):'–']});
   table($('#blTable'),'blList',[
     {h:'Request Number',v:r=>r.reqNo},{h:'Store',v:r=>r.store},{h:'Brand',v:r=>lbl('brand',r.brand)},{h:'Tipe',v:r=>r.type},{h:'Status',v:r=>r.status},
     {h:'Request Date',v:r=>r.req??0,f:r=>dmy(r.req)},
